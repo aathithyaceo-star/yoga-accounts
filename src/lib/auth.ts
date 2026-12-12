@@ -45,15 +45,17 @@ export async function requestLoginCode(emailRaw: string): Promise<{ ok: true } |
   if (!m) return { ok: false, error: "This email isn't registered. Please ask the accounts team to add you." };
   const [{ count }] = await sql<{ count: number }[]>`
     select count(*)::int as count from login_codes where email = ${email} and created_at > now() - interval '1 hour'`;
-  if (count >= 5) return { ok: false, error: "Too many codes requested. Please try again in an hour." };
+  if (count >= 8) return { ok: false, error: "Too many codes requested. Please try again in an hour." };
   const code = String(randomInt(100000, 1000000));
-  await sql`insert into login_codes (email, code_hash, expires_at) values (${email}, ${hashCode(email, code)}, now() + interval '10 minutes')`;
+  const [row] = await sql<{ id: string }[]>`
+    insert into login_codes (email, code_hash, expires_at) values (${email}, ${hashCode(email, code)}, now() + interval '10 minutes') returning id`;
   const s = await getSettings();
   try {
     await sendMail(email, `${s.community_name} Accounts login code: ${code}`,
       `Your login code is ${code}. It is valid for 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.`);
   } catch (e) {
     console.error("login code email failed", e);
+    await sql`delete from login_codes where id = ${row.id}`; // a failed send shouldn't count towards the limit
     return { ok: false, error: "We couldn't send the email right now. Please tell the accounts team." };
   }
   return { ok: true };
