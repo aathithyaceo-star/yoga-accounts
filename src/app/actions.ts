@@ -36,7 +36,7 @@ async function attempt(fn: () => Promise<string | void>, paths: string[] = ["/"]
 
 export async function loginAction(_: ActionState, f: FormData): Promise<ActionState> {
   const email = str(f, "email");
-  if (str(f, "step") === "code") {
+  if (!f.getAll("step").map(String).includes("email")) {
     const r = await verifyLoginCode(email, str(f, "code"));
     if (!r.ok) return { ok: false, error: r.error, step: "code", email };
     redirect("/");
