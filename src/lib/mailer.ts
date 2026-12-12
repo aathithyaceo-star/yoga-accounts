@@ -14,9 +14,10 @@ export async function sendMail(to: string, subject: string, text: string): Promi
   }
   transport ??= nodemailer.createTransport({
     service: "gmail",
-    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
+    // App passwords are shown as "abcd efgh ijkl mnop"; Gmail wants them without spaces.
+    auth: { user: process.env.GMAIL_USER!.trim(), pass: process.env.GMAIL_APP_PASSWORD!.replace(/\s+/g, "") },
   });
-  const from = `${process.env.MAIL_FROM_NAME ?? "YOGA Accounts"} <${process.env.GMAIL_USER}>`;
+  const from = `${process.env.MAIL_FROM_NAME ?? "YOGA Accounts"} <${process.env.GMAIL_USER!.trim()}>`;
   await transport.sendMail({ from, to, subject, text });
   return true;
 }

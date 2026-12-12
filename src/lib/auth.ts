@@ -49,8 +49,13 @@ export async function requestLoginCode(emailRaw: string): Promise<{ ok: true } |
   const code = String(randomInt(100000, 1000000));
   await sql`insert into login_codes (email, code_hash, expires_at) values (${email}, ${hashCode(email, code)}, now() + interval '10 minutes')`;
   const s = await getSettings();
-  await sendMail(email, `${s.community_name} Accounts login code: ${code}`,
-    `Your login code is ${code}. It is valid for 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.`);
+  try {
+    await sendMail(email, `${s.community_name} Accounts login code: ${code}`,
+      `Your login code is ${code}. It is valid for 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.`);
+  } catch (e) {
+    console.error("login code email failed", e);
+    return { ok: false, error: "We couldn't send the email right now. Please tell the accounts team." };
+  }
   return { ok: true };
 }
 
