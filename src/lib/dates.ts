@@ -1,0 +1,50 @@
+// All calendar dates are in India time. Dates are 'YYYY-MM-DD' strings.
+export const TZ = "Asia/Kolkata";
+
+export function todayIST(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export function addDays(date: string, n: number): string {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+}
+
+export function dayOfMonth(date: string): number {
+  return Number(date.slice(8, 10));
+}
+
+/** Rent cycle ('YYYY-MM') that rent added on `date` belongs to. */
+export function cycleFor(date: string, mode: "next" | "current"): string {
+  let y = Number(date.slice(0, 4));
+  let m = Number(date.slice(5, 7));
+  if (mode === "next") {
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function cycleName(cycle: string | null | undefined): string {
+  if (!cycle || !/^\d{4}-\d{2}$/.test(cycle)) return cycle ?? "";
+  return `${MONTHS[Number(cycle.slice(5, 7)) - 1]} ${cycle.slice(0, 4)}`;
+}
+
+export function niceDate(date: string | null | undefined): string {
+  if (!date) return "";
+  const [y, m, d] = date.slice(0, 10).split("-");
+  return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
+}
+
+export function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
