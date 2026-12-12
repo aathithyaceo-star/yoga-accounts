@@ -3,7 +3,8 @@ import { createHash, randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
-import { db } from "./db";
+import { db, ensureSchema } from "./db";
+import { sessionSecret } from "./env";
 import { sendMail } from "./mailer";
 import { getSettings } from "./settings";
 
@@ -21,13 +22,13 @@ export type User = {
 };
 
 function secret(): Uint8Array {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
+  const s = sessionSecret();
+  if (s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
   return new TextEncoder().encode(s);
 }
 
 function hashCode(email: string, code: string): string {
-  return createHash("sha256").update(`${process.env.SESSION_SECRET}:${email}:${code}`).digest("hex");
+  return createHash("sha256").update(`${sessionSecret()}:${email}:${code}`).digest("hex");
 }
 
 export function normalizeEmail(e: unknown): string {
@@ -36,6 +37,7 @@ export function normalizeEmail(e: unknown): string {
 
 /** Emails a 6-digit code to a registered, active person. */
 export async function requestLoginCode(emailRaw: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await ensureSchema();
   const email = normalizeEmail(emailRaw);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Please enter a valid email address." };
   const sql = db();

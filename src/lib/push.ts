@@ -1,28 +1,38 @@
 import webpush from "web-push";
 import { db } from "./db";
 
-let configured = false;
+let keysPromise: Promise<{ publicKey: string; privateKey: string }> | null = null;
 
-export function pushConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
+/**
+ * Phone-notification keys. Taken from env if set; otherwise made once and kept in the database,
+ * so nothing has to be configured by hand.
+ */
+export function vapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
+  keysPromise ??= (async () => {
+    if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+      return { publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+    }
+    const sql = db();
+    const [row] = await sql<{ value: { publicKey: string; privateKey: string } }[]>`select value from settings where key = 'vapid_keys'`;
+    if (row?.value?.publicKey) return row.value;
+    const fresh = webpush.generateVAPIDKeys();
+    await sql`insert into settings (key, value) values ('vapid_keys', ${sql.json(fresh)}) on conflict (key) do nothing`;
+    const [again] = await sql<{ value: { publicKey: string; privateKey: string } }[]>`select value from settings where key = 'vapid_keys'`;
+    return again.value;
+  })().catch((e) => { keysPromise = null; throw e; });
+  return keysPromise;
 }
 
-function setup() {
-  if (configured) return;
-  webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT ?? "mailto:admin@example.com",
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-    process.env.VAPID_PRIVATE_KEY!,
-  );
-  configured = true;
+async function setup() {
+  const k = await vapidKeys();
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:yoga-accounts@example.com", k.publicKey, k.privateKey);
 }
 
 export type PushPayload = { title: string; body: string; url: string };
 
 /** Sends to every device the member registered. Returns how many devices got it. */
 export async function pushToMember(memberId: string, payload: PushPayload): Promise<number> {
-  if (!pushConfigured()) return 0;
-  setup();
+  await setup();
   const sql = db();
   const subs = await sql<{ id: string; endpoint: string; p256dh: string; auth: string }[]>`
     select id, endpoint, p256dh, auth from push_subscriptions where member_id = ${memberId}`;

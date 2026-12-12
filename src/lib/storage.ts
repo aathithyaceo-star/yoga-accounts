@@ -1,15 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
+import { supabase } from "./env";
 
 const BUCKET = process.env.SUPABASE_BUCKET ?? "uploads";
 const MAX_BYTES = 4 * 1024 * 1024;
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
 
-function supabase() {
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? { url: url.replace(/\/$/, ""), key } : null;
-}
+
 
 /** Saves an uploaded screenshot or bill. Returns its path, or null when no file was chosen. */
 export async function saveUpload(folder: "proofs" | "bills", memberId: string, file: File | null): Promise<string | null> {
@@ -21,11 +19,21 @@ export async function saveUpload(folder: "proofs" | "bills", memberId: string, f
   const bytes = Buffer.from(await file.arrayBuffer());
   const sb = supabase();
   if (sb) {
-    const res = await fetch(`${sb.url}/storage/v1/object/${BUCKET}/${path}`, {
+    const put = () => fetch(`${sb.url}/storage/v1/object/${BUCKET}/${path}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key, "Content-Type": file.type },
       body: bytes,
     });
+    let res = await put();
+    if (!res.ok && /bucket not found/i.test(await res.clone().text())) {
+      // First upload ever: create the private bucket, then try again.
+      await fetch(`${sb.url}/storage/v1/bucket`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false, file_size_limit: MAX_BYTES }),
+      });
+      res = await put();
+    }
     if (!res.ok) throw new Error("Couldn't save the file. Please try again.");
   } else {
     await db()`insert into files (path, content_type, data) values (${path}, ${file.type}, ${bytes})`;

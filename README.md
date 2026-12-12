@@ -16,13 +16,12 @@ Next.js 16 (App Router) on **Vercel Hobby**, Postgres and file storage on **Supa
 
 ## Set up (first time)
 
-1. **Supabase.** Create a project (region: Mumbai). In the SQL Editor, run `db/migrations/001_init.sql`. Under Storage, create a **private** bucket named `uploads`.
-2. **Gmail.** Use the community Gmail, turn on 2-Step Verification, then create an App password.
-3. **Keys.** Run `npx web-push generate-vapid-keys` and make two random secrets with `openssl rand -hex 32`.
-4. **Vercel.** Import this GitHub repo, add every variable from `.env.example`, and deploy. `vercel.json` schedules the daily job at 09:00 IST.
-5. **First admin.** In the Supabase SQL Editor:
-   `insert into members (email, name, is_resident, is_admin) values ('you@gmail.com', 'Your Name', true, true);`
-   Then log in and add everyone else under Admin > People, and the UPI accounts under Admin > Settings.
+1. **Vercel.** Sign in with GitHub and import this repo.
+2. **Database.** In the Vercel project, go to Storage > Create > Supabase (free). This creates the Supabase project and adds `POSTGRES_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_JWT_SECRET` to the project automatically.
+3. **Variables.** Add `FIRST_ADMIN_EMAIL` (your Gmail) and `FIRST_ADMIN_NAME`, plus `GMAIL_USER` and `GMAIL_APP_PASSWORD` for sending email (Google Account > Security > App passwords). Then redeploy.
+4. **Open the app.** On first use the app creates its tables, its photo storage and its notification keys, and makes `FIRST_ADMIN_EMAIL` the first admin. Log in, then add everyone under Admin > People and the UPI accounts under Admin > Settings.
+
+`vercel.json` runs the daily job at about 09:00 IST. Everything in `.env.example` beyond the variables above is optional.
 
 ## Moving to another account or email later
 

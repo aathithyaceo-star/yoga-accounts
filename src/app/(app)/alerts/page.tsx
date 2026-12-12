@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { markAllRead, notificationsFor } from "@/lib/services/members";
 import { markReadAction } from "@/app/actions";
 import { PushSetup } from "@/components/push";
+import { vapidKeys } from "@/lib/push";
 import { Card, Empty, PageTitle } from "@/components/ui";
 
 export default async function AlertsPage() {
@@ -14,7 +15,7 @@ export default async function AlertsPage() {
   return (
     <>
       <PageTitle>Alerts</PageTitle>
-      <Card title="Phone notifications"><PushSetup publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} /></Card>
+      <Card title="Phone notifications"><PushSetup publicKey={(await vapidKeys()).publicKey} /></Card>
       <Card title="Recent" className="mt-4" action={unread.size ? <form action={markReadAction}><button className="text-xs text-stone-500 underline">Mark all read</button></form> : null}>
         {list.length === 0 ? <Empty>No alerts yet.</Empty> : (
           <ul className="divide-y divide-stone-100">

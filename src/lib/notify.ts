@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { appUrl } from "./env";
 import { sendMail } from "./mailer";
 import { pushToMember } from "./push";
 
@@ -23,8 +24,8 @@ export async function notify(memberIds: string[], n: Notice): Promise<Record<str
     } catch (e) { console.error(e); }
     if (n.email && m.email_notifications) {
       try {
-        const appUrl = process.env.APP_URL ?? "";
-        if (await sendMail(m.email, n.title, `${n.body}\n\n${appUrl}${url}`)) channels.push("email");
+        const base = appUrl();
+        if (await sendMail(m.email, n.title, `${n.body}\n\n${base}${url}`)) channels.push("email");
       } catch (e) { console.error(e); channels.push("email failed"); }
     }
     out[id] = channels;
