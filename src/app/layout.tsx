@@ -19,6 +19,10 @@ export const viewport: Viewport = { themeColor: "#2b3a57", width: "device-width"
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${geistMono.variable} h-full antialiased`}>
+      <head>
+        {/* Chrome offers installing the app once, often before React starts: keep the offer for the Install button. */}
+        <script dangerouslySetInnerHTML={{ __html: `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event("installprompt-ready"))});addEventListener("appinstalled",function(){window.__installPrompt=null})` }} />
+      </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

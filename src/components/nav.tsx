@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ViewTransition } from "react";
 import { usePathname } from "next/navigation";
 import { haptic } from "./fx";
 
@@ -25,11 +24,7 @@ export function BottomNav({ unread, isAdmin, adminCount }: { unread: number; isA
           return (
             <li key={t.href} className="relative flex-1">
               <Link href={t.href} onClick={() => haptic(8)} className={`press relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[11px] ${active ? "font-semibold text-white" : "text-stone-500"}`}>
-                {active && (
-                  <ViewTransition name="tab-pill" share="tab-pill" default="none">
-                    <span className="absolute inset-0 rounded-[20px] bg-gradient-to-br from-peacock-700 to-peacock-600 shadow-md" />
-                  </ViewTransition>
-                )}
+                {active && <span className="absolute inset-0 rounded-[20px] bg-gradient-to-br from-peacock-700 to-peacock-600 shadow-md" />}
                 <svg viewBox="0 0 24 24" className="relative h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
                 <span className="relative">{t.label}</span>
                 {badge > 0 && <span className="absolute right-[calc(50%-22px)] top-0.5 min-w-[18px] rounded-full bg-saffron-600 px-1 text-center text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{badge > 9 ? "9+" : badge}</span>}

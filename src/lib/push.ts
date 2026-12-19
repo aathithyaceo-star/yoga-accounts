@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { db } from "./db";
 
 let keysPromise: Promise<{ publicKey: string; privateKey: string }> | null = null;
