@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { computeShares, netPairs, type SplitMode } from "../domain/splits";
 import { getSettings } from "../settings";
-import { audit, notify } from "../notify";
+import { audit, notifySoon } from "../notify";
 import { inr, round2 } from "../money";
 
 export async function createSplit(actorId: string, s: { payerId: string; description: string; total: number; spent_on: string; mode: SplitMode; people: string[]; values: Record<string, number> }) {
@@ -25,10 +25,9 @@ export async function createSplit(actorId: string, s: { payerId: string; descrip
     return row.id;
   });
   const payer = found.find((f) => f.id === s.payerId)!;
-  for (const [memberId, amount] of Object.entries(shares)) {
-    if (memberId === s.payerId || !(amount > 0)) continue;
-    await notify([memberId], { kind: "split", title: `You owe ${payer.name} ${inr(amount)}`, body: `For ${s.description.trim()}`, url: "/splits" });
-  }
+  await Promise.all(Object.entries(shares)
+    .filter(([memberId, amount]) => memberId !== s.payerId && amount > 0)
+    .map(([memberId, amount]) => notifySoon([memberId], { kind: "split", title: `You owe ${payer.name} ${inr(amount)}`, body: `For ${s.description.trim()}`, url: "/splits" })));
   return splitId;
 }
 
@@ -45,7 +44,7 @@ export async function markSharePaid(actorId: string, shareId: string) {
   if (r.member_id !== actorId) throw new Error("Only the person who owes can mark this as paid.");
   if (r.status !== "open") throw new Error("This share is already settled or marked.");
   await db()`update split_shares set status = 'marked_paid', updated_by = ${actorId}, updated_at = now() where id = ${shareId}`;
-  await notify([r.payer_id], { kind: "split", title: `Got paid ${inr(r.amount)}?`, body: `Someone marked their share of "${r.description}" as paid. Tap to confirm.`, url: "/splits" });
+  await notifySoon([r.payer_id], { kind: "split", title: `Got paid ${inr(r.amount)}?`, body: `Someone marked their share of "${r.description}" as paid. Tap to confirm.`, url: "/splits" });
 }
 
 export async function confirmShare(actorId: string, shareId: string, isAdmin: boolean) {
@@ -60,8 +59,8 @@ export async function shareViaRent(actorId: string, shareId: string) {
   if (r.status !== "open" && r.status !== "marked_paid") throw new Error("This share is already settled.");
   await db()`update split_shares set status = 'via_rent', updated_by = ${actorId}, updated_at = now() where id = ${shareId}`;
   await audit(actorId, "share_via_rent", "split_shares", shareId);
-  await notify([r.member_id], { kind: "split", title: `${inr(r.amount)} moved to your rent`, body: `Your share of "${r.description}" will be paid with rent.`, url: "/" });
-  await notify([r.payer_id], { kind: "split", title: `${inr(r.amount)} taken off your rent`, body: `For "${r.description}".`, url: "/" });
+  await notifySoon([r.member_id], { kind: "split", title: `${inr(r.amount)} moved to your rent`, body: `Your share of "${r.description}" will be paid with rent.`, url: "/" });
+  await notifySoon([r.payer_id], { kind: "split", title: `${inr(r.amount)} taken off your rent`, body: `For "${r.description}".`, url: "/" });
 }
 
 export async function cancelSplit(actorId: string, splitId: string, isAdmin: boolean) {

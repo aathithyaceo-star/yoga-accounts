@@ -36,16 +36,17 @@ export async function pushToMember(memberId: string, payload: PushPayload): Prom
   const sql = db();
   const subs = await sql<{ id: string; endpoint: string; p256dh: string; auth: string }[]>`
     select id, endpoint, p256dh, auth from push_subscriptions where member_id = ${memberId}`;
-  let sent = 0;
-  for (const s of subs) {
+  // All devices at once, each with a timeout, so one dead phone can't hold up the rest.
+  const results = await Promise.all(subs.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400 });
-      sent++;
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, timeout: 10_000 });
+      return 1;
     } catch (e: unknown) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) await sql`delete from push_subscriptions where id = ${s.id}`;
       else console.error("push failed", code, e);
+      return 0;
     }
-  }
-  return sent;
+  }));
+  return results.reduce<number>((a, b) => a + b, 0);
 }

@@ -8,12 +8,13 @@ import { ToastProvider } from "@/components/fx";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  const unread = await unreadCount(user.id);
-  let adminCount = 0;
-  if (user.is_admin) {
-    const [r] = await db()<{ n: number }[]>`select (select count(*) from payments where status = 'pending') + (select count(*) from reimbursements where status = 'pending') as n`;
-    adminCount = Number(r.n);
-  }
+  // Both counts at once, so each tap waits for one database round trip instead of two.
+  const [unread, adminCount] = await Promise.all([
+    unreadCount(user.id),
+    user.is_admin
+      ? db()<{ n: number }[]>`select (select count(*) from payments where status = 'pending') + (select count(*) from reimbursements where status = 'pending') as n`.then(([r]) => Number(r.n))
+      : Promise.resolve(0),
+  ]);
   return (
     <ToastProvider>
       <ViewTransition enter="page-in" exit="page-out" default="none">

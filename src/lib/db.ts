@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { attachDatabasePool } from "@vercel/functions";
 import { databaseUrl } from "./env";
 
 type Sql = ReturnType<typeof postgres>;
@@ -9,7 +10,13 @@ function create(): Sql {
   return postgres(url, {
     prepare: false, // required for Supabase's transaction pooler
     max: Number(process.env.DB_POOL_MAX ?? 5),
-    idle_timeout: 20,
+    // Short-lived connections. A Vercel function is frozen between requests; a connection left open
+    // across a freeze can be dead when the function wakes, and the next query then hangs. Closing
+    // idle connections quickly (and attachDatabasePool below) avoids reusing such a connection.
+    idle_timeout: 5,
+    max_lifetime: 60 * 5,
+    // Fail fast instead of leaving the page spinning when the database can't be reached.
+    connect_timeout: 10,
     types: {
       // numeric -> JS number (amounts are small, 2 decimals)
       numeric: { to: 1700, from: [1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
@@ -21,7 +28,12 @@ function create(): Sql {
 
 /** Lazily created so that builds don't need a database. */
 export function db(): Sql {
-  if (!globalForDb.__yogaSql) globalForDb.__yogaSql = create();
+  if (!globalForDb.__yogaSql) {
+    globalForDb.__yogaSql = create();
+    // On Vercel: keeps the function alive until idle connections are closed, so none are left
+    // half-open when it is suspended. Does nothing elsewhere.
+    attachDatabasePool(globalForDb.__yogaSql);
+  }
   return globalForDb.__yogaSql;
 }
 

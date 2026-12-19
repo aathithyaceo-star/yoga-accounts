@@ -2,7 +2,7 @@ import { db } from "../db";
 import { cycleFor, cycleName, todayIST } from "../dates";
 import { round2 } from "../money";
 import { getSettings } from "../settings";
-import { admins, audit, notify } from "../notify";
+import { admins, audit, notifySoon } from "../notify";
 import { inr } from "../money";
 
 export type Balance = {
@@ -102,7 +102,7 @@ export async function reportPayment(memberId: string, p: { amount: number; paid_
             ${p.proof_path}, 'pending', 'member', ${memberId})
     returning id`;
   const [m] = await sql<{ name: string }[]>`select name from members where id = ${memberId}`;
-  await notify(await admins(), {
+  await notifySoon(await admins(), {
     kind: "admin", title: `${m?.name ?? "A resident"} paid ${inr(p.amount)}`,
     body: p.method === "cash" ? "Cash. Tap to approve." : `UPI${p.proof_path ? ", screenshot attached" : ""}. Tap to approve.`,
     url: "/admin/payments",
@@ -118,7 +118,7 @@ export async function recordPayment(actorId: string, memberId: string, p: { amou
     values (${memberId}, ${round2(p.amount)}, ${p.paid_on}, ${p.method}, ${p.upi_account_id}, ${utr}, ${p.note}, 'confirmed', 'admin', ${actorId}, ${actorId}, now())
     returning id`;
   await audit(actorId, "record_payment", "payments", pay.id, { memberId, amount: p.amount });
-  await notify([memberId], { kind: "payment", title: `Payment of ${inr(p.amount)} recorded`, body: "The accounts team recorded your payment. Thank you!", url: "/" });
+  await notifySoon([memberId], { kind: "payment", title: `Payment of ${inr(p.amount)} recorded`, body: "The accounts team recorded your payment. Thank you!", url: "/" });
   return pay.id;
 }
 
@@ -130,7 +130,7 @@ export async function decidePayment(actorId: string, paymentId: string, decision
   const finalAmount = decision === "confirmed" && amount && amount > 0 ? round2(amount) : p.amount;
   await sql`update payments set status = ${decision}, amount = ${finalAmount}, confirmed_by = ${actorId}, confirmed_at = now(), admin_note = ${note} where id = ${paymentId}`;
   await audit(actorId, `payment_${decision}`, "payments", paymentId, { amount: finalAmount });
-  await notify([p.member_id], decision === "confirmed"
+  await notifySoon([p.member_id], decision === "confirmed"
     ? { kind: "payment", title: `Payment of ${inr(finalAmount)} confirmed`, body: "Thank you!", url: "/" }
     : { kind: "payment", title: "Payment not found", body: note || `The accounts team couldn't find your payment of ${inr(p.amount)}. Please check with them.`, url: "/" });
 }
