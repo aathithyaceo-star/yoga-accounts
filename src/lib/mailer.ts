@@ -19,7 +19,11 @@ export async function sendMail(to: string, subject: string, text: string): Promi
     return false;
   }
   const { user, pass } = gmailCreds();
-  transport ??= nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+  // Timeouts so a slow or unreachable mail server fails in seconds instead of minutes.
+  transport ??= nodemailer.createTransport({
+    service: "gmail", auth: { user, pass },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
+  });
   const from = `${process.env.MAIL_FROM_NAME ?? "YOGA Accounts"} <${user}>`;
   try {
     await transport.sendMail({ from, to, subject, text });

@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { getSettings } from "../settings";
-import { admins, audit, notify } from "../notify";
+import { admins, audit, notifySoon } from "../notify";
 import { inr, round2 } from "../money";
 
 export type ClaimInput = { category: string; event: string; description: string; amount: number; spent_on: string; bill_path: string | null };
@@ -22,9 +22,9 @@ export async function submitClaim(memberId: string, c: ClaimInput) {
             ${auto ? "Approved automatically" : ""})
     returning id`;
   if (auto) {
-    await notify([memberId], { kind: "claim", title: `Claim of ${inr(c.amount)} approved`, body: s.reimbursement_default_settlement === "rent" ? "It has been taken off your rent." : "It will be paid out to you.", url: "/claims" });
+    await notifySoon([memberId], { kind: "claim", title: `Claim of ${inr(c.amount)} approved`, body: s.reimbursement_default_settlement === "rent" ? "It has been taken off your rent." : "It will be paid out to you.", url: "/claims" });
   } else {
-    await notify(await admins(), { kind: "admin", title: "New reimbursement claim", body: `${inr(c.amount)} for ${c.description.trim()}`, url: "/admin/claims" });
+    await notifySoon(await admins(), { kind: "admin", title: "New reimbursement claim", body: `${inr(c.amount)} for ${c.description.trim()}`, url: "/admin/claims" });
   }
   return row.id;
 }
@@ -45,10 +45,10 @@ export async function decideClaim(actorId: string, id: string, decision: "rent" 
   if (decision === "rent" && !r.is_resident) throw new Error("This person doesn't pay rent. Choose pay out instead.");
   if (decision === "reject") {
     await sql`update reimbursements set status = 'rejected', admin_note = ${note}, decided_by = ${actorId}, decided_at = now() where id = ${id}`;
-    await notify([r.member_id], { kind: "claim", title: "Claim not approved", body: note || `Your claim of ${inr(r.amount)} was not approved.`, url: "/claims" });
+    await notifySoon([r.member_id], { kind: "claim", title: "Claim not approved", body: note || `Your claim of ${inr(r.amount)} was not approved.`, url: "/claims" });
   } else {
     await sql`update reimbursements set status = 'approved', settlement = ${decision}, admin_note = ${note}, decided_by = ${actorId}, decided_at = now() where id = ${id}`;
-    await notify([r.member_id], { kind: "claim", title: `Claim of ${inr(r.amount)} approved`,
+    await notifySoon([r.member_id], { kind: "claim", title: `Claim of ${inr(r.amount)} approved`,
       body: decision === "rent" ? "It has been taken off your rent." : "It will be paid out to you.", url: "/claims" });
   }
   await audit(actorId, `claim_${decision}`, "reimbursements", id, { note });

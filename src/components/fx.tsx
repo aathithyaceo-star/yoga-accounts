@@ -53,10 +53,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <div ref={ref} role="dialog" aria-modal
         style={{ transform: `translateY(${dy}px)`, transition: start.current === null ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none" }}
         className="animate-sheet absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] max-w-xl overflow-y-auto rounded-t-[28px] bg-cream pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="sticky top-0 z-10 bg-cream/95 px-5 pb-2 pt-3 backdrop-blur"
+        <div className="sticky top-0 z-10 touch-none bg-cream/95 px-5 pb-2 pt-3 backdrop-blur"
           onPointerDown={(e) => { start.current = e.clientY; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
           onPointerMove={(e) => { if (start.current !== null) setDy(Math.max(0, e.clientY - start.current)); }}
-          onPointerUp={() => { const d = dy; start.current = null; setDy(0); if (d > 90) onClose(); }}>
+          onPointerUp={() => { const d = dy; start.current = null; setDy(0); if (d > 90) onClose(); }}
+          // The phone can take over a touch (a scroll, a call, the app going to the background). Without this the
+          // sheet stayed half-dragged and stopped following the finger.
+          onPointerCancel={() => { start.current = null; setDy(0); }}>
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-stone-300" />
           {title && <h2 className="text-xl text-peacock-800">{title}</h2>}
         </div>

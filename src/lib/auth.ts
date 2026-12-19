@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomInt } from "node:crypto";
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
@@ -98,7 +99,8 @@ async function sessionId(): Promise<string | null> {
   }
 }
 
-export async function currentUser(): Promise<User | null> {
+/** Looked up once per request, even though the layout and the page both ask. */
+export const currentUser = cache(async (): Promise<User | null> => {
   const sid = await sessionId();
   if (!sid) return null;
   const [u] = await db()<User[]>`
@@ -106,7 +108,7 @@ export async function currentUser(): Promise<User | null> {
       from sessions s join members m on m.id = s.member_id
      where s.id = ${sid} and s.expires_at > now() and m.active`;
   return u ?? null;
-}
+});
 
 export async function requireUser(): Promise<User> {
   const u = await currentUser();

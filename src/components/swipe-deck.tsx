@@ -62,6 +62,7 @@ function Card({ item, depth, onDecide }: { item: DeckItem; depth: number; onDeci
   const top = depth === 0;
 
   function finish(dir: 1 | -1) {
+    if (leaving) return; // a double tap would send the same decision twice
     setLeaving(dir);
     setTimeout(() => onDecide(item, dir === 1 ? "approve" : "reject", formRef.current), 220);
   }
