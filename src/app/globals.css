@@ -61,12 +61,6 @@ h1, h2, .font-display { font-family: var(--font-display); letter-spacing: 0.01em
 .glass { background: rgb(255 255 255 / .72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 .press { transition: transform .12s ease; } .press:active { transform: scale(.97); }
 
-/* Page transitions (React ViewTransition) */
-::view-transition-old(.page-out) { animation: 160ms ease-in both fade-out; }
-::view-transition-new(.page-in) { animation: 260ms cubic-bezier(.2, .9, .3, 1) both rise; }
-@keyframes fade-out { to { opacity: 0; } }
-::view-transition-group(.tab-pill) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-
 @media (prefers-reduced-motion: reduce) {
-  *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
+  * { animation: none !important; transition: none !important; }
 }

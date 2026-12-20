@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { profileAction, logoutAction } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/forms";
 import { Card, Field, PageTitle, inputCls } from "@/components/ui";
+import { InstallCard } from "@/components/install";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -16,6 +17,7 @@ export default async function ProfilePage() {
           <Submit>Save</Submit>
         </ActionForm>
       </Card>
+      <Card title="Install the app" className="mt-4"><InstallCard /></Card>
       <form action={logoutAction} className="mt-4"><Submit variant="plain" className="w-full">Log out</Submit></form>
     </>
   );

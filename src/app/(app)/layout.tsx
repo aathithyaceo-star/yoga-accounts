@@ -1,9 +1,9 @@
-import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/services/members";
 import { db } from "@/lib/db";
 import { BottomNav } from "@/components/nav";
 import { RegisterServiceWorker } from "@/components/push";
+import { InstallBanner } from "@/components/install";
 import { ToastProvider } from "@/components/fx";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -17,9 +17,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ]);
   return (
     <ToastProvider>
-      <ViewTransition enter="page-in" exit="page-out" default="none">
-        <main className="mx-auto max-w-xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]">{children}</main>
-      </ViewTransition>
+      {/* No page-change animation (React ViewTransition) on purpose: while one runs the browser shows a still
+          picture of the page that ignores taps, and on Android phones it made the whole app feel frozen.
+          Sections still fade in with .animate-rise. */}
+      <main className="mx-auto max-w-xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]"><InstallBanner />{children}</main>
       <BottomNav unread={unread} isAdmin={user.is_admin} adminCount={adminCount} />
       <RegisterServiceWorker />
     </ToastProvider>
