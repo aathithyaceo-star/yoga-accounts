@@ -34,9 +34,9 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <div className="flex items-start justify-between gap-3">
+      <div className="relative">
         <PageTitle sub="Who does what this week.">Services</PageTitle>
-        {managesServices(user) && <Link href="/services/manage" className="press mt-1 shrink-0 rounded-2xl bg-peacock-800 px-4 py-2.5 text-sm font-semibold text-white">Manage</Link>}
+        {managesServices(user) && <Link href="/services/manage" className="press absolute -top-1 right-12 flex h-10 items-center rounded-full bg-peacock-800 px-4 text-sm font-semibold text-white">Manage</Link>}
       </div>
 
       {open.length > 0 && (
