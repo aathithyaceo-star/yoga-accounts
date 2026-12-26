@@ -4,6 +4,7 @@ import { createContext, useActionState, useCallback, useEffect, useRef, useState
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/app/actions";
 import { SheetClose, useToast } from "./fx";
+import { useSlowWatch } from "./diag";
 import { useContext } from "react";
 import { useRouter } from "next/navigation";
 
@@ -45,6 +46,7 @@ export function ActionForm({ action, children, className = "space-y-3", reset = 
 export function Submit({ children, className = "", variant = "primary", name, value }: { children: ReactNode; className?: string; variant?: "primary" | "plain" | "danger"; name?: string; value?: string }) {
   const { pending } = useFormStatus();
   const { busy } = useContext(FormBusy);
+  useSlowWatch(pending, "slow-save", typeof children === "string" ? children : undefined);
   const styles = { primary: "bg-gradient-to-b from-saffron-500 to-saffron-600 text-white shadow-sm hover:from-saffron-600 hover:to-saffron-700", plain: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50", danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50" };
   return (
     <button type="submit" name={name} value={value} disabled={pending || busy} className={`press rounded-2xl px-4 py-3 text-sm font-semibold disabled:opacity-60 ${styles[variant]} ${className}`}>

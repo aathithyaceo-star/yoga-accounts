@@ -17,6 +17,14 @@ function create(): Sql {
     max_lifetime: 60 * 5,
     // Fail fast instead of leaving the page spinning when the database can't be reached.
     connect_timeout: 10,
+    // Supabase's pooler (Supavisor, port 6543) can hang on pipelined queries in transaction mode: the
+    // queries are sent but the answers never arrive, so the page waits forever. One query at a time per
+    // connection avoids that (postgres.js README, "Supabase"). Pages that run queries side by side still
+    // get up to `max` connections.
+    max_pipeline: 1,
+    // Backstop for a database or network that goes silent: give up on a query after 10 s (the pool then
+    // reconnects) so the person sees "Something didn't load / Try again" instead of a frozen screen.
+    query_timeout: 10,
     types: {
       // numeric -> JS number (amounts are small, 2 decimals)
       numeric: { to: 1700, from: [1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
