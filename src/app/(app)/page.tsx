@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { managesServices, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { balanceOf, latestCycle, rentHistory, activeCommitment, type HistoryItem } from "@/lib/services/ledger";
 import { balancesWithOthers } from "@/lib/services/splits";
 import { shortStayFor } from "@/lib/services/rent-requests";
+import { slotsWhere, slotWhen } from "@/lib/services/roster";
 import { ShortStayCard } from "@/components/short-stay";
 import { cycleName, niceDate, ordinal, todayIST, daysBetween } from "@/lib/dates";
 import { getSettings } from "@/lib/settings";
@@ -22,18 +23,19 @@ export default async function Home() {
     return (
       <>
         <Hero name={user.name} greet={greet}>
-          <p className="mt-4 text-sm text-peacock-100">You&apos;re on the accounts team. Everything you need is in the Admin tab.</p>
-          <Link href="/admin" className="press mt-4 inline-flex rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-peacock-800">Open admin</Link>
+          <p className="mt-4 text-sm text-peacock-100">{user.is_admin ? <>You&apos;re on the accounts team. Everything you need is in the Admin tab.</> : "Hare Kṛṣṇa 🙏"}</p>
+          {managesServices(user) && <Link href="/services/manage" className="press mr-2 mt-4 inline-flex rounded-2xl bg-white/15 px-4 py-2.5 text-sm font-semibold">Plan services</Link>}
+          {user.is_admin && <Link href="/admin" className="press mt-4 inline-flex rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-peacock-800">Open admin</Link>}
         </Hero>
         <Mantra />
       </>
     );
   }
 
-  const [bal, history, promise, splits, [charge], stay] = await Promise.all([
+  const [bal, history, promise, splits, [charge], stay, [service]] = await Promise.all([
     balanceOf(user.id), rentHistory(user.id, 40), activeCommitment(user.id), balancesWithOthers(user.id),
     db()<{ amount: number }[]>`select amount from rent_charges where member_id = ${user.id} and cycle = ${cycle ?? ""}`,
-    shortStayFor(user.id),
+    shortStayFor(user.id), slotsWhere({ member: user.id, upcoming: true }),
   ]);
   const monthRent = charge?.amount ?? 0;
   const owes = bal.balance > 0;
@@ -79,6 +81,13 @@ export default async function Home() {
         <Action href="/splits?new=1" label="Split" icon="M8 7a3 3 0 1 0 0 .01M16 9a3 3 0 1 0 0 .01M2 20a6 6 0 0 1 12 0M12.5 15.5A6 6 0 0 1 22 20" />
         <Action href="/claims?new=1" label="Claim" icon="M6 2h9l5 5v15H6zM14 2v6h6M12 11v6M9 14h6" />
       </div>
+
+      {service && (
+        <Link href="/services" className="press animate-rise mt-4 flex items-center gap-3 rounded-3xl border border-white/80 bg-white/85 p-4 shadow-[0_2px_12px_-4px_rgb(28_39_64/0.12)]">
+          <span className="min-w-0 flex-1 text-sm"><span className="block text-xs text-stone-500">Your next service</span><b className="block truncate">{service.service}</b><span className="text-stone-600">{slotWhen(service)}</span></span>
+          <svg viewBox="0 0 24 24" className="h-5 w-5 text-stone-400" fill="none" stroke="currentColor" strokeWidth={2}><path d="M9 6l6 6-6 6" /></svg>
+        </Link>
+      )}
 
       {stay && <ShortStayCard stay={stay} rents={{ short_stay_rent: s.short_stay_rent, very_short_stay_rent: s.very_short_stay_rent }} />}
 

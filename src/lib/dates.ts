@@ -55,3 +55,29 @@ export function ordinal(n: number): string {
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const DAY_NAMES = DAYS;
+
+/** 0 = Sunday. */
+export function weekday(date: string): number {
+  return new Date(date + "T00:00:00Z").getUTCDay();
+}
+
+/** The Monday of that date's week. */
+export function weekStart(date: string): string {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}
+
+/** 'Mon 28 Dec' */
+export function niceDay(date: string): string {
+  const [, m, d] = date.split("-");
+  return `${DAYS[weekday(date)]} ${Number(d)} ${MONTHS[Number(m) - 1]}`;
+}
+
+/** '07:45:00' to '7:45 AM' */
+export function niceTime(time: string | null): string {
+  if (!time) return "";
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}

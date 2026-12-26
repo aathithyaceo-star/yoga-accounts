@@ -5,6 +5,7 @@ import { fillTemplate, getSettings } from "../settings";
 import { admins, notify } from "../notify";
 import { inr } from "../money";
 import { generateRent } from "./ledger";
+import { draftNextWeek, ensureTicker, trimTickerLog } from "./service-jobs";
 
 export type DailyResult = {
   date: string; skipped?: boolean; rent?: { cycle: string; added: number };
@@ -83,6 +84,15 @@ export async function runDaily(today = todayIST(), force = false): Promise<Daily
   if (parts.length) {
     await notify(await admins(), { kind: "admin", title: "Waiting for the accounts team", body: parts.join(", ") + ".", url: "/admin" });
     result.adminDigest = true;
+  }
+
+  // 6. Next week's services. A problem here must not stop the rent reminders from being logged.
+  try {
+    await draftNextWeek(today);
+    await ensureTicker();
+    await trimTickerLog();
+  } catch (e) {
+    console.error("services job failed", e);
   }
 
   await sql`insert into job_runs (job, run_on, result) values ('daily', ${today}, ${sql.json(JSON.parse(JSON.stringify(result)))})`;

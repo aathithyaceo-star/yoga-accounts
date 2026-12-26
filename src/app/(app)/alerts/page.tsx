@@ -23,7 +23,7 @@ export default async function AlertsPage() {
               <li key={n.id}>
                 <Link href={n.url || "/"} className="block py-2.5">
                   <p className={`text-sm ${unread.has(n.id) ? "font-semibold" : ""}`}>{n.title}</p>
-                  {n.body && <p className="text-sm text-stone-600">{n.body}</p>}
+                  {n.body && <p className="whitespace-pre-line text-sm text-stone-600">{n.body}</p>}
                   <p className="text-xs text-stone-400">{fmt.format(n.created_at)}</p>
                 </Link>
               </li>

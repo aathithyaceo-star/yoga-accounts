@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { finishSignup, forgetSignup, logout, requestLoginCode, requireAdmin, requireUser, signupEmail, verifyLoginCode } from "@/lib/auth";
+import { attempt, bool, optId, str } from "@/lib/action-helpers";
 import { parseAmount } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 import { saveSettings } from "@/lib/settings";
@@ -16,23 +17,6 @@ import * as signups from "@/lib/services/signups";
 import { runDaily, describeRun } from "@/lib/services/jobs";
 
 export type ActionState = { ok: boolean; error?: string; message?: string; step?: string; email?: string; name?: string; phone?: string } | null;
-
-const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const bool = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
-const optId = (f: FormData, k: string) => str(f, k) || null;
-
-/** Runs a mutation, turning thrown errors into a friendly message for the form. */
-async function attempt(fn: () => Promise<string | void>, paths: string[] = ["/"]): Promise<ActionState> {
-  try {
-    const message = (await fn()) || "Saved.";
-    for (const p of paths) revalidatePath(p, "layout");
-    return { ok: true, message };
-  } catch (e) {
-    if (e && typeof e === "object" && "digest" in e) throw e; // let redirects through
-    console.error(e);
-    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong. Please try again." };
-  }
-}
 
 // ---------- Login ----------
 
@@ -227,7 +211,7 @@ export async function saveMemberAction(_: ActionState, f: FormData): Promise<Act
     const rent = str(f, "rent") ? parseAmount(f.get("rent")) : null;
     await members.saveMember(a.id, {
       id: optId(f, "id") ?? undefined, email: str(f, "email"), name: str(f, "name"), phone: str(f, "phone"),
-      is_resident: bool(f, "is_resident"), is_admin: bool(f, "is_admin"), rent, upi_account_id: optId(f, "upi_account_id"),
+      is_resident: bool(f, "is_resident"), is_admin: bool(f, "is_admin"), is_service_manager: bool(f, "is_service_manager"), rent, upi_account_id: optId(f, "upi_account_id"),
       active: f.has("id") ? bool(f, "active") : true, joined_on: optId(f, "joined_on"),
     });
     return "Saved.";

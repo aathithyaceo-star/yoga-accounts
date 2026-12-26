@@ -12,8 +12,13 @@ function gmailCreds() {
   return { user: clean(process.env.GMAIL_USER).toLowerCase(), pass: clean(process.env.GMAIL_APP_PASSWORD).replace(/\s+/g, "") };
 }
 
+/** The address emails come from. */
+export function mailAddress(): string {
+  return gmailCreds().user || "yoga@example.com";
+}
+
 /** Sends through the community Gmail (free, about 500 emails a day). Logs instead when not configured. */
-export async function sendMail(to: string, subject: string, text: string): Promise<boolean> {
+export async function sendMail(to: string, subject: string, text: string, invite?: { method: "REQUEST" | "CANCEL"; content: string }): Promise<boolean> {
   if (!mailConfigured()) {
     console.log(`[mail disabled] to=${to} subject=${subject}\n${text}`);
     return false;
@@ -26,7 +31,7 @@ export async function sendMail(to: string, subject: string, text: string): Promi
   });
   const from = `${process.env.MAIL_FROM_NAME ?? "YOGA Accounts"} <${user}>`;
   try {
-    await transport.sendMail({ from, to, subject, text });
+    await transport.sendMail({ from, to, subject, text, ...(invite && { icalEvent: { method: invite.method, content: invite.content, filename: "service.ics" } }) });
   } catch (e) {
     // Safe hints only (never the password itself) to help fix a rejected login.
     console.error(`gmail send failed: user="${user}" passwordLength=${pass.length} (should be 16)`);

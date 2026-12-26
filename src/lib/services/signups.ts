@@ -73,10 +73,10 @@ export async function approveSignup(actorId: string, id: string, p: { rent: numb
     if (phoneOwner) throw new Error(`${phoneOwner.name} already uses this number. Fix their number first, or decline this sign-up.`);
     let memberId = same?.id;
     if (same && !same.active) {
-      await tx`update members set active = true, left_on = null, is_resident = true, is_admin = false, name = ${r.name}, phone = ${r.phone}, rent = ${p.rent} where id = ${same.id}`;
+      await tx`update members set active = true, left_on = null, is_resident = true, is_admin = false, is_service_manager = false, name = ${r.name}, phone = ${r.phone}, rent = ${p.rent} where id = ${same.id}`;
     } else if (!same && p.formerId) {
       const [back] = await tx<{ id: string }[]>`
-        update members set active = true, left_on = null, is_resident = true, is_admin = false, name = ${r.name}, email = ${r.email}, phone = ${r.phone}, rent = ${p.rent}
+        update members set active = true, left_on = null, is_resident = true, is_admin = false, is_service_manager = false, name = ${r.name}, email = ${r.email}, phone = ${r.phone}, rent = ${p.rent}
          where id = ${p.formerId} and not active returning id`;
       if (!back) throw new Error("That person is already active. Please refresh the page.");
       memberId = back.id;

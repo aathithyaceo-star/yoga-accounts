@@ -2,10 +2,11 @@ import { db, ensureSchema } from "../db";
 import { audit } from "../notify";
 import { normalizeEmail } from "../auth";
 import { indianMobile } from "../phone";
+import { memberLeft } from "./covers";
 import { memberWithPhone } from "./signups";
 
 export type Member = {
-  id: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean;
+  id: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean; is_service_manager: boolean;
   rent: number | null; upi_account_id: string | null; email_notifications: boolean; active: boolean; joined_on: string | null;
 };
 export type UpiAccount = { id: string; label: string; upi_id: string; payee_name: string; bank: string; is_default: boolean; active: boolean };
@@ -43,7 +44,7 @@ async function cleanPhone(raw: string, memberId?: string): Promise<string> {
   return clean;
 }
 
-export async function saveMember(actorId: string, m: { id?: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean; rent: number | null; upi_account_id: string | null; active: boolean; joined_on: string | null }) {
+export async function saveMember(actorId: string, m: { id?: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean; is_service_manager?: boolean; rent: number | null; upi_account_id: string | null; active: boolean; joined_on: string | null }) {
   await ensureSchema();
   const email = normalizeEmail(m.email);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Please enter a valid email.");
@@ -58,7 +59,7 @@ export async function saveMember(actorId: string, m: { id?: string; email: strin
     if (others.n === 0) throw new Error("There must be at least one admin.");
   }
   const phone = await cleanPhone(m.phone, m.id);
-  const vals = { email, name: m.name.trim(), phone, is_resident: m.is_resident, is_admin: m.is_admin, rent: m.rent, upi_account_id: m.upi_account_id, active: m.active, joined_on: m.joined_on, left_on: m.active ? null : new Date().toISOString().slice(0, 10) };
+  const vals = { email, name: m.name.trim(), phone, is_resident: m.is_resident, is_admin: m.is_admin, is_service_manager: Boolean(m.is_service_manager), rent: m.rent, upi_account_id: m.upi_account_id, active: m.active, joined_on: m.joined_on, left_on: m.active ? null : new Date().toISOString().slice(0, 10) };
   let id = m.id;
   if (id) {
     await sql`update members set ${sql(vals)} where id = ${id}`;
@@ -68,6 +69,7 @@ export async function saveMember(actorId: string, m: { id?: string; email: strin
   // Added by hand while their own sign-up was waiting: nothing left to approve.
   if (m.active) await sql`update signup_requests set status = 'approved', member_id = ${id!}, decided_by = ${actorId}, decided_at = now() where email = ${email} and status = 'pending'`;
   if (!m.active) await sql`delete from sessions where member_id = ${id!}`;
+  if (m.id && (!m.active || !m.is_resident)) await memberLeft(m.id); // their coming services go to someone else
   await audit(actorId, m.id ? "update_member" : "add_member", "members", id!, { email, rent: m.rent, is_admin: m.is_admin, active: m.active });
   return id!;
 }

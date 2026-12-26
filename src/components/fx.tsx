@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ---------- Haptics ---------- */
@@ -127,6 +128,19 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-semibold text-white ${HUES[h]}`} style={{ width: size, height: size, fontSize: size * 0.38 }}>
       {initials}
     </span>
+  );
+}
+
+/* ---------- A button that opens a sheet; a form inside closes it on success ---------- */
+export function SheetButton({ label, title, className, children }: { label: ReactNode; title: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  return (
+    <>
+      <button type="button" onClick={() => { haptic(8); setOpen(true); }} className={`press ${className ?? "rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700"}`}>{label}</button>
+      {/* Outside the card: a blurred card would otherwise hold the sheet inside it. */}
+      {open && createPortal(<Sheet open onClose={close} title={title}><SheetClose.Provider value={close}>{children}</SheetClose.Provider></Sheet>, document.body)}
+    </>
   );
 }
 

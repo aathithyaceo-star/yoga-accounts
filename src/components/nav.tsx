@@ -6,6 +6,7 @@ import { haptic } from "./fx";
 
 const TABS = [
   { href: "/", label: "Home", icon: "M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { href: "/services", label: "Services", icon: "M7 3v3M17 3v3M4 6h16v15H4zM4 10h16M9 15l2 2 4-4" },
   { href: "/splits", label: "Splits", icon: "M8 7a3 3 0 1 0 0 .01M16 9a3 3 0 1 0 0 .01M2 20a6 6 0 0 1 12 0M12.5 15.5A6 6 0 0 1 22 20" },
   { href: "/claims", label: "Claims", icon: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6" },
   { href: "/alerts", label: "Alerts", icon: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0" },

@@ -22,6 +22,7 @@ export type User = {
   phone: string;
   is_resident: boolean;
   is_admin: boolean;
+  is_service_manager: boolean;
   email_notifications: boolean;
 };
 
@@ -162,8 +163,9 @@ async function sessionId(): Promise<string | null> {
 export const currentUser = cache(async (): Promise<User | null> => {
   const sid = await sessionId();
   if (!sid) return null;
+  await ensureSchema(); // people stay logged in across deploys, and this reads columns a new version may have added
   const [u] = await db()<User[]>`
-    select m.id, m.email, m.name, m.phone, m.is_resident, m.is_admin, m.email_notifications
+    select m.id, m.email, m.name, m.phone, m.is_resident, m.is_admin, m.is_service_manager, m.email_notifications
       from sessions s join members m on m.id = s.member_id
      where s.id = ${sid} and s.expires_at > now() and m.active`;
   return u ?? null;
@@ -178,6 +180,15 @@ export async function requireUser(): Promise<User> {
 export async function requireAdmin(): Promise<User> {
   const u = await requireUser();
   if (!u.is_admin) redirect("/");
+  return u;
+}
+
+/** Plans services. Admins can too; service managers see no rent or payments. */
+export const managesServices = (u: User) => u.is_admin || u.is_service_manager;
+
+export async function requireServiceManager(): Promise<User> {
+  const u = await requireUser();
+  if (!managesServices(u)) redirect("/services");
   return u;
 }
 

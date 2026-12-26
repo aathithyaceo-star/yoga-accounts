@@ -10,6 +10,9 @@ Rent, reimbursements and shared expenses for the YOGA community. An installable 
 - **Payments.** A resident taps Pay, which opens their UPI app with the amount filled in. Back in the app they confirm with a screenshot, or mark a cash payment. The accounts team swipes to approve.
 - **Reimbursements.** Claims with a bill photo and a category. The admin approves each one to be paid back, or taken off rent.
 - **Shared expenses.** Splitwise-style: split equally, by amount or by shares. The admin can move a share into rent.
+- **Services.** A service manager (Admin > People, "Service manager"; they see no rent or payments) lists the services and sets how many a week each resident does and which ones they can do. The app shares out each week fairly: it never goes over anyone's limit, skips people who are away, and gives people their top three when it can. The manager checks the plan, changes any name, and publishes it.
+- **Can't make it.** A resident taps "I can't", or adds days away, and everyone who could do it is asked. The first to accept gets the service and earns credits (5 by default). Managers can also give credits or use them up.
+- **Service reminders.** 30 minutes before each service, and in Google Calendar through an emailed invitation, which is updated or cancelled when the plan changes.
 - **Phone notifications.** On by default: the app asks each person to allow them the first time they open it (iPhones need the app on the Home Screen first). They can be tested or turned off under Alerts.
 - **Admin.** Who owes what, approvals, people, UPI accounts, settings and CSV downloads.
 
@@ -48,7 +51,8 @@ Add a numbered file to `db/migrations`. The app runs any file it hasn't run yet 
 
 - A Supabase Free project pauses after 7 days with no activity. The daily cron job keeps it active.
 - Vercel Hobby runs cron once a day; timing can drift within the hour.
-- Gmail sends up to about 500 emails a day, far more than 30 residents need.
+- Vercel Hobby can't run a job every few minutes, so service reminders are started by Supabase Cron (`pg_cron` and `pg_net`, free). The app sets this up by itself on the live site and shows a warning under Services > Manage if it isn't running. If the app's address or `SESSION_SECRET` changes, the next daily job updates it.
+- Gmail sends up to about 500 emails a day, enough for 30 residents. Each service sends one calendar email (about 60 a week).
 
 ## Develop
 
