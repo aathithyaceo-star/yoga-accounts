@@ -8,6 +8,7 @@ Rent, reimbursements and shared expenses for the YOGA community. An installable 
 - **Payments.** A resident taps Pay, which opens their UPI app with the amount filled in. Back in the app they confirm with a screenshot, or mark a cash payment. The accounts team swipes to approve.
 - **Reimbursements.** Claims with a bill photo and a category. The admin approves each one to be paid back, or taken off rent.
 - **Shared expenses.** Splitwise-style: split equally, by amount or by shares. The admin can move a share into rent.
+- **Phone notifications.** On by default: the app asks each person to allow them the first time they open it (iPhones need the app on the Home Screen first). They can be tested or turned off under Alerts.
 - **Admin.** Who owes what, approvals, people, UPI accounts, settings and CSV downloads.
 
 ## Stack

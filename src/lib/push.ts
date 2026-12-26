@@ -1,5 +1,6 @@
 import * as webpush from "web-push";
 import { db } from "./db";
+import { appUrl } from "./env";
 
 let keysPromise: Promise<{ publicKey: string; privateKey: string }> | null = null;
 
@@ -25,7 +26,10 @@ export function vapidKeys(): Promise<{ publicKey: string; privateKey: string }> 
 
 async function setup() {
   const k = await vapidKeys();
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:yoga-accounts@example.com", k.publicKey, k.privateKey);
+  // Push services want a real contact for the sender; the app's own address is one.
+  const site = appUrl();
+  const subject = process.env.VAPID_SUBJECT ?? (site.startsWith("https://") ? site : "mailto:yoga-accounts@example.com");
+  webpush.setVapidDetails(subject, k.publicKey, k.privateKey);
 }
 
 export type PushPayload = { title: string; body: string; url: string };
@@ -36,10 +40,11 @@ export async function pushToMember(memberId: string, payload: PushPayload): Prom
   const sql = db();
   const subs = await sql<{ id: string; endpoint: string; p256dh: string; auth: string }[]>`
     select id, endpoint, p256dh, auth from push_subscriptions where member_id = ${memberId}`;
+  // High urgency: Android otherwise holds messages back while the phone is asleep.
   // All devices at once, each with a timeout, so one dead phone can't hold up the rest.
   const results = await Promise.all(subs.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, timeout: 10_000 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, urgency: "high", timeout: 10_000 });
       return 1;
     } catch (e: unknown) {
       const code = (e as { statusCode?: number }).statusCode;
