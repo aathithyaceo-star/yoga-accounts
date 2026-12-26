@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const LINKS = [
-  ["/admin", "Overview"], ["/admin/payments", "Payments"], ["/admin/claims", "Claims"], ["/admin/rent-requests", "Lower rent"], ["/admin/members", "People"], ["/admin/settings", "Settings"], ["/admin/diagnostics", "Diagnostics"],
+  ["/admin", "Overview"], ["/admin/payments", "Payments"], ["/admin/claims", "Claims"], ["/admin/rent-requests", "Lower rent"], ["/admin/members", "People"], ["/services/manage", "Services"], ["/admin/settings", "Settings"], ["/admin/diagnostics", "Diagnostics"],
 ] as const;
 
 export function AdminNav({ current, counts = {} }: { current: string; counts?: Record<string, number> }) {

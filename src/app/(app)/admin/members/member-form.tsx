@@ -25,6 +25,7 @@ export function MemberForm({ m, accounts, defaultRent }: { m?: Member; accounts:
       <div className="flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" name="is_resident" defaultChecked={m ? m.is_resident : true} /> Resident (pays rent)</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="is_admin" defaultChecked={m?.is_admin} /> Accounts team</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="is_service_manager" defaultChecked={m?.is_service_manager} /> Service manager (plans services, sees no money)</label>
         {m && <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={m.active} /> Active</label>}
       </div>
       <Submit className="w-full">{m ? "Save" : "Add person"}</Submit>

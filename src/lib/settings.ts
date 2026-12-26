@@ -16,6 +16,13 @@ export type Settings = {
   email_reminders: boolean;
   rent_message: string;
   promise_message: string;
+  service_weekly_max: number;
+  service_remind_minutes: number;
+  service_shortage: "gap" | "extra";
+  service_cover_approval: boolean;
+  service_cover_credits: number;
+  service_plan_day: number;
+  service_auto_publish: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +41,13 @@ export const DEFAULT_SETTINGS: Settings = {
   email_reminders: true,
   rent_message: "Hi {name}, your {community} rent balance for {cycle} is ₹{balance}. Please pay by the {due_day}.",
   promise_message: "Hi {name}, as you mentioned, your rent balance of ₹{balance} is due today.",
+  service_weekly_max: 3,
+  service_remind_minutes: 30,
+  service_shortage: "gap",
+  service_cover_approval: false,
+  service_cover_credits: 5,
+  service_plan_day: 6,
+  service_auto_publish: false,
 };
 
 export const SETTING_LABELS: Record<keyof Settings, string> = {
@@ -52,6 +66,13 @@ export const SETTING_LABELS: Record<keyof Settings, string> = {
   email_reminders: "Also send reminders by email",
   rent_message: "Rent reminder message",
   promise_message: "Message on a promised pay date",
+  service_weekly_max: "Services a week for each resident, at most",
+  service_remind_minutes: "Minutes before a service the reminder goes out",
+  service_shortage: "When there aren't enough people",
+  service_cover_approval: "A manager approves who covers a service",
+  service_cover_credits: "Credits for covering a service",
+  service_plan_day: "Day next week's plan is drafted (0 = Sunday, 7 = never)",
+  service_auto_publish: "Publish the drafted plan without a check",
 };
 
 /** Coerces raw values into the right types and safe ranges. */
@@ -79,6 +100,13 @@ export function normalizeSettings(raw: Partial<Record<string, unknown>>): Settin
     email_reminders: s.email_reminders === true || s.email_reminders === "true",
     rent_message: String(s.rent_message || DEFAULT_SETTINGS.rent_message),
     promise_message: String(s.promise_message || DEFAULT_SETTINGS.promise_message),
+    service_weekly_max: int(s.service_weekly_max, 3, 0, 21),
+    service_remind_minutes: int(s.service_remind_minutes, 30, 5, 180),
+    service_shortage: s.service_shortage === "extra" ? "extra" : "gap",
+    service_cover_approval: s.service_cover_approval === true || s.service_cover_approval === "true",
+    service_cover_credits: int(s.service_cover_credits, 5, 0, 100),
+    service_plan_day: int(s.service_plan_day, 6, 0, 7),
+    service_auto_publish: s.service_auto_publish === true || s.service_auto_publish === "true",
   };
 }
 
