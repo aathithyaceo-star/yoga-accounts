@@ -6,6 +6,7 @@ Rent, reimbursements and shared expenses for the YOGA community. An installable 
 
 - **Rent.** Rent is added for every resident on the 25th, then reminders go out every 2 days until it's paid (in the app, by phone notification and by email). Part payments carry forward. A resident can say "I'll pay on the 5th", which pauses their reminders until that day.
 - **Short stays.** A resident who stayed 15 days or less the month before can ask for a lower rent (₹9,500, or ₹7,000 for under a week; both editable in Settings), even after paying. The rent changes when an admin approves, and anything overpaid carries forward.
+- **Signing up.** People add themselves: they confirm their email with a code, then give their name and WhatsApp number. The app only accepts valid Indian mobile numbers nobody else uses. They see nothing until an admin messages that number and approves them under Admin > People.
 - **Payments.** A resident taps Pay, which opens their UPI app with the amount filled in. Back in the app they confirm with a screenshot, or mark a cash payment. The accounts team swipes to approve.
 - **Reimbursements.** Claims with a bill photo and a category. The admin approves each one to be paid back, or taken off rent.
 - **Shared expenses.** Splitwise-style: split equally, by amount or by shares. The admin can move a share into rent.
@@ -20,7 +21,7 @@ Next.js 16 (App Router) on **Vercel Hobby**, Postgres and file storage on **Supa
 1. **Vercel.** Sign in with GitHub and import this repo.
 2. **Database.** In the Vercel project, go to Storage > Create > Supabase (free). This creates the Supabase project and adds `POSTGRES_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_JWT_SECRET` to the project automatically.
 3. **Variables.** Add `FIRST_ADMIN_EMAIL` (your Gmail) and `FIRST_ADMIN_NAME`, plus `GMAIL_USER` and `GMAIL_APP_PASSWORD` for sending email (Google Account > Security > App passwords). Then redeploy.
-4. **Open the app.** On first use the app creates its tables, its photo storage and its notification keys, and makes `FIRST_ADMIN_EMAIL` the first admin. Log in, then add everyone under Admin > People and the UPI accounts under Admin > Settings.
+4. **Open the app.** On first use the app creates its tables, its photo storage and its notification keys, and makes `FIRST_ADMIN_EMAIL` the first admin. Log in, add the UPI accounts under Admin > Settings, and share the app link so residents can sign up.
 
 `vercel.json` runs the daily job at about 09:00 IST. Everything in `.env.example` beyond the variables above is optional.
 

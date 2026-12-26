@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { logout, requestLoginCode, requireAdmin, requireUser, verifyLoginCode } from "@/lib/auth";
+import { finishSignup, forgetSignup, logout, requestLoginCode, requireAdmin, requireUser, signupEmail, verifyLoginCode } from "@/lib/auth";
 import { parseAmount } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 import { saveSettings } from "@/lib/settings";
@@ -12,9 +12,10 @@ import * as claims from "@/lib/services/claims";
 import * as splits from "@/lib/services/splits";
 import * as rentRequests from "@/lib/services/rent-requests";
 import * as members from "@/lib/services/members";
+import * as signups from "@/lib/services/signups";
 import { runDaily, describeRun } from "@/lib/services/jobs";
 
-export type ActionState = { ok: boolean; error?: string; message?: string; step?: string; email?: string } | null;
+export type ActionState = { ok: boolean; error?: string; message?: string; step?: string; email?: string; name?: string; phone?: string } | null;
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const bool = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -40,11 +41,28 @@ export async function loginAction(_: ActionState, f: FormData): Promise<ActionSt
   if (!f.getAll("step").map(String).includes("email")) {
     const r = await verifyLoginCode(email, str(f, "code"));
     if (!r.ok) return { ok: false, error: r.error, step: "code", email };
-    redirect("/");
+    redirect(r.member ? "/" : "/login"); // the login page shows the sign-up form to someone new
   }
   const r = await requestLoginCode(email);
   if (!r.ok) return { ok: false, error: r.error, email };
   return { ok: true, step: "code", email, message: "We've emailed you a 6-digit code." };
+}
+
+export async function signupAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const email = await signupEmail();
+  if (!email) redirect("/login");
+  const p = { name: str(f, "name"), phone: str(f, "phone") };
+  const r = await attempt(async () => { await signups.requestSignup(email, p); return "Sent to the accounts team."; }, ["/login"]);
+  return r && { ...r, ...p }; // so a mistake in one field doesn't empty the other
+}
+
+export async function finishSignupAction() {
+  redirect((await finishSignup()) ? "/" : "/login");
+}
+
+export async function forgetSignupAction() {
+  await forgetSignup();
+  redirect("/login");
 }
 
 export async function logoutAction() {
@@ -213,6 +231,19 @@ export async function saveMemberAction(_: ActionState, f: FormData): Promise<Act
       active: f.has("id") ? bool(f, "active") : true, joined_on: optId(f, "joined_on"),
     });
     return "Saved.";
+  });
+}
+
+export async function decideSignupAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const a = await requireAdmin();
+  return attempt(async () => {
+    if (str(f, "decision") === "reject") {
+      await signups.rejectSignup(a.id, str(f, "id"));
+      return "Sign-up declined.";
+    }
+    const rent = str(f, "rent") ? parseAmount(f.get("rent")) : null;
+    const name = await signups.approveSignup(a.id, str(f, "id"), { rent, formerId: optId(f, "former_id") });
+    return `${name} is added.`;
   });
 }
 

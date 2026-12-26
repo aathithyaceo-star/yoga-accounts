@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { loginAction } from "@/app/actions";
 
-function Go({ children }: { children: React.ReactNode }) {
+export function Go({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (
     <button disabled={pending} className="press flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-saffron-500 to-saffron-600 py-4 text-base font-semibold text-white shadow-[0_14px_34px_-12px_rgb(242_129_29/0.9)] disabled:opacity-70">
@@ -46,7 +46,7 @@ export function LoginForm() {
           <label className="block text-sm font-medium text-peacock-100" htmlFor="email">Your email</label>
           <input id="email" name="email" type="email" required autoComplete="email" inputMode="email" placeholder="you@gmail.com" defaultValue={state?.email ?? ""}
             className="mt-2 w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3.5 text-base text-white placeholder:text-white/40 outline-none focus:border-saffron-500 focus:bg-white/15" />
-          <p className="mb-4 mt-2 text-xs text-white/60">We&apos;ll email you a 6-digit code. No password needed.</p>
+          <p className="mb-4 mt-2 text-xs text-white/60">We&apos;ll email you a 6-digit code. No password needed. New here? Start the same way to sign up.</p>
           <Go>Continue</Go>
         </>
       ) : (
