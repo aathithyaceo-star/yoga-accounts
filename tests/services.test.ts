@@ -34,7 +34,7 @@ vi.mock("@/lib/mailer", () => ({
     const { addDays, todayIST, weekStart } = await import("@/lib/dates");
     week = addDays(weekStart(todayIST()), 7);
     await sql`truncate members, service_weeks, service_slots, service_invites, audit_log, job_runs cascade`;
-    await sql`update services set active = true, start_time = case when name = 'Evening offering' then null else start_time end`;
+    await sql`update services set active = true, start_time = case when name = 'Evening offering' then '16:30' else start_time end`;
     await sql`delete from settings where key like 'service_%'`;
     const names = ["asha", "bala", "chitra", "dev", "esha", "firoz"];
     for (const n of names) [{ id: id[n] }] = await sql<{ id: string }[]>`insert into members (email, name) values (${n + "@x.in"}, ${n}) returning id`;
@@ -44,7 +44,8 @@ vi.mock("@/lib/mailer", () => ({
 
   it("starts with the community's list", async () => {
     expect((await R.listServices()).map((s) => s.name)).toContain("Deity wake up");
-    expect(await R.listServices()).toHaveLength(10);
+    expect(await R.listServices()).toHaveLength(8);
+    expect((await R.listServices()).every((s) => s.start_time)).toBe(true);
   });
 
   it("drafts a week within the limits, and nobody hears of it until it's published", async () => {
@@ -79,6 +80,23 @@ vi.mock("@/lib/mailer", () => ({
     await expect(R.publishWeek(id.boss, week)).rejects.toThrow(/already published/);
     expect((await inbox("chitra"))[0]).toMatch(/^Your .*services? for the week of/);
     expect(mails.filter((m) => m.method === "REQUEST")).toHaveLength(14);
+  });
+
+  it("plans the real list: two for vessel washing, three on Sundays, and nobody in two places at 8 PM", async () => {
+    await sql`update services set active = true`;
+    const far = day(7);
+    await St.saveSettings({ service_weekly_max: 21 });
+    expect(await R.planWeek(id.boss, far)).toMatchObject({ empty: 0, filled: 58 });
+    const slots = await R.slotsWhere({ week: far });
+    const wash = (d: string) => slots.filter((s) => s.service === "Vessel washing" && s.on_date === d);
+    expect([wash(day(7)).length, wash(day(13)).length]).toEqual([2, 3]);
+    for (let i = 7; i < 14; i++) {
+      const eight = slots.filter((s) => s.on_date === day(i) && s.start_time === "20:00:00").map((s) => s.member_id);
+      expect(new Set(eight).size).toBe(eight.length);
+    }
+    await sql`delete from service_weeks where week_start = ${far}`;
+    await St.saveSettings({ service_weekly_max: 3 });
+    await sql`update services set active = name in ('Deity wake up', 'Evening offering')`;
   });
 
   it("an emergency goes to everyone who can, and the first to accept gets it with credits", async () => {

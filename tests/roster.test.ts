@@ -4,11 +4,11 @@ import { buildInvite } from "@/lib/domain/ics";
 import { niceDay, niceTime, weekStart } from "@/lib/dates";
 
 const DATES = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
-const DAILY: [string, number | null][] = [["wake", 260], ["morning", 465], ["evening", null], ["milk", 1200], ["hall", 1230], ["wash1", null], ["wash2", null], ["mop", null]];
+const DAILY: [string, number | null][] = [["wake", 260], ["morning", 465], ["evening", 990], ["milk", 1200], ["hall", 1230], ["wash1", 1200], ["wash2", 1200], ["mop", 1245]];
 const slot = (service: string, date: string, start: number | null, o: Partial<RosterSlot> = {}): RosterSlot =>
   ({ id: `${service}|${date}`, service, date, start, end: start === null ? null : start + 30, member: null, ...o });
 /** The real list: 8 daily services and 2 on Sundays, 58 turns. */
-const week = () => [...DATES.flatMap((d) => DAILY.map(([s, t]) => slot(s, d, t))), slot("cook", DATES[6], 360), slot("wash3", DATES[6], null)];
+const week = () => [...DATES.flatMap((d) => DAILY.map(([s, t]) => slot(s, d, t))), slot("cook", DATES[6], 360), slot("wash3", DATES[6], 1200)];
 const person = (id: string, o: Partial<RosterPerson> = {}): RosterPerson => ({ id, max: 3, fixedMax: false, cannot: [], prefs: [], away: [], recent: {}, ...o });
 const crowd = (n: number, o: (i: number) => Partial<RosterPerson> = () => ({})) => Array.from({ length: n }, (_, i) => person(`p${i}`, o(i)));
 

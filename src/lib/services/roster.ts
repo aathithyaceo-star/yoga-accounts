@@ -6,9 +6,11 @@ import { getSettings, saveSettings, type Settings } from "../settings";
 import { queueInvite, sendInvitesSoon } from "./calendar";
 
 export type Tx = import("postgres").TransactionSql;
-export type Service = { id: string; name: string; days: number[]; start_time: string | null; minutes: number; people: number; active: boolean; sort: number };
+export type Service = { id: string; name: string; days: number[]; start_time: string | null; minutes: number; people: number; sunday_people: number | null; active: boolean; sort: number };
+/** People needed on a date: some services need more on Sundays. */
+const peopleOn = (v: Service, date: string) => (weekday(date) === 0 ? v.sunday_people ?? v.people : v.people);
 export type Slot = {
-  id: string; week_start: string; service_id: string; service: string; on_date: string; position: number; people: number; start_time: string | null;
+  id: string; week_start: string; service_id: string; service: string; on_date: string; position: number; start_time: string | null;
   starts_at: Date; ends_at: Date; member_id: string | null; member: string | null; pinned: boolean; published: boolean;
   cover_id: string | null; cover_status: "open" | "pending" | null; cover_from: string | null; cover_from_name: string | null;
   cover_reason: string | null; cover_by: string | null; cover_by_name: string | null; cover_credits: number | null;
@@ -26,7 +28,7 @@ export async function serviceManagers(): Promise<string[]> {
 
 export async function listServices(all = false) {
   await ensureSchema();
-  return db()<Service[]>`select id, name, days, start_time, minutes, people, active, sort from services where ${all} or active order by active desc, sort, start_time nulls last, name`;
+  return db()<Service[]>`select id, name, days, start_time, minutes, people, sunday_people, active, sort from services where ${all} or active order by active desc, sort, start_time nulls last, name`;
 }
 
 // ---------- Reading turns ----------
@@ -35,7 +37,7 @@ export async function slotsWhere(f: { week?: string; member?: string; upcoming?:
   await ensureSchema();
   const sql = db();
   return sql<Slot[]>`
-    select s.id, s.week_start, s.service_id, v.name as service, s.on_date, s.position, v.people, s.start_time, s.starts_at, s.ends_at,
+    select s.id, s.week_start, s.service_id, v.name as service, s.on_date, s.position, s.start_time, s.starts_at, s.ends_at,
            s.member_id, m.name as member, s.pinned, w.status = 'published' as published,
            c.id as cover_id, c.status as cover_status, c.from_member as cover_from, cf.name as cover_from_name, c.reason as cover_reason,
            c.taken_by as cover_by, ct.name as cover_by_name, c.credits as cover_credits
@@ -93,7 +95,7 @@ export function whyNot(h: Helper, s: Pick<Slot, "service_id" | "on_date">): stri
 async function addMissingSlots(tx: Tx, week: string) {
   const services = await tx<Service[]>`select * from services where active`;
   const wanted = services.flatMap((v) => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(week, i)).filter((d) => v.days.includes(weekday(d)))
-    .flatMap((d) => Array.from({ length: v.people }, (_, i) => ({ service_id: v.id, on_date: d, position: i + 1 }))));
+    .flatMap((d) => Array.from({ length: peopleOn(v, d) }, (_, i) => ({ service_id: v.id, on_date: d, position: i + 1 }))));
   if (wanted.length) {
     await tx`
       insert into service_slots (week_start, service_id, on_date, position, start_time, starts_at, ends_at)
@@ -266,7 +268,7 @@ export async function clashFor(tx: Tx, slotId: string, member: string): Promise<
 
 // ---------- The manager's lists ----------
 
-export async function saveService(actorId: string, v: { id?: string; name: string; days: number[]; start_time: string | null; minutes: number; people: number; active: boolean }) {
+export async function saveService(actorId: string, v: { id?: string; name: string; days: number[]; start_time: string | null; minutes: number; people: number; sunday_people: number | null; active: boolean }) {
   await ensureSchema();
   const name = v.name.trim();
   const days = [...new Set(v.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
@@ -274,19 +276,19 @@ export async function saveService(actorId: string, v: { id?: string; name: strin
   if (!days.length) throw new Error("Please pick at least one day.");
   if (v.start_time && !/^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$/.test(v.start_time)) throw new Error("Please enter a valid time.");
   if (!Number.isInteger(v.minutes) || v.minutes < 5 || v.minutes > 600) throw new Error("It should take between 5 minutes and 10 hours.");
-  if (!Number.isInteger(v.people) || v.people < 1 || v.people > 20) throw new Error("People needed should be between 1 and 20.");
+  if ([v.people, v.sunday_people ?? 1].some((n) => !Number.isInteger(n) || n < 1 || n > 20)) throw new Error("People needed should be between 1 and 20.");
   const s = await getSettings();
   const time = v.start_time?.slice(0, 5) ?? null;
   const told: Told[] = [];
   await db().begin(async (tx) => {
     if (!v.id) {
-      await tx`insert into services (name, days, start_time, minutes, people, sort)
-               values (${name}, string_to_array(${days.join(",")}, ',')::int[], ${v.start_time}, ${v.minutes}, ${v.people}, (select coalesce(max(sort), 0) + 1 from services))`;
+      await tx`insert into services (name, days, start_time, minutes, people, sunday_people, sort)
+               values (${name}, string_to_array(${days.join(",")}, ',')::int[], ${v.start_time}, ${v.minutes}, ${v.people}, ${v.sunday_people}, (select coalesce(max(sort), 0) + 1 from services))`;
       return;
     }
     const [old] = await tx<Service[]>`select * from services where id = ${v.id} for update`;
     if (!old) throw new Error("This service no longer exists.");
-    await tx`update services set name = ${name}, days = string_to_array(${days.join(",")}, ',')::int[], start_time = ${v.start_time}, minutes = ${v.minutes}, people = ${v.people}, active = ${v.active} where id = ${v.id}`;
+    await tx`update services set name = ${name}, days = string_to_array(${days.join(",")}, ',')::int[], start_time = ${v.start_time}, minutes = ${v.minutes}, people = ${v.people}, sunday_people = ${v.sunday_people}, active = ${v.active} where id = ${v.id}`;
     if (!v.active) {
       const upcoming = await tx<{ id: string }[]>`select id from service_slots where service_id = ${v.id} and starts_at > now()`;
       for (const u of upcoming) told.push(...(await setSlotMember(tx, u.id, null, s)));

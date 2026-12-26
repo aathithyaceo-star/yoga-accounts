@@ -67,7 +67,7 @@ export async function saveServiceAction(_: ActionState, f: FormData): Promise<Ac
   const m = await requireServiceManager();
   return attempt(async () => roster.saveService(m.id, {
     id: optId(f, "id") ?? undefined, name: str(f, "name"), days: f.getAll("days").map(Number), start_time: str(f, "start_time") || null,
-    minutes: int(f, "minutes"), people: int(f, "people"), active: f.has("id") ? bool(f, "active") : true,
+    minutes: int(f, "minutes"), people: int(f, "people"), sunday_people: str(f, "sunday_people") ? int(f, "sunday_people") : null, active: f.has("id") ? bool(f, "active") : true,
   }));
 }
 
