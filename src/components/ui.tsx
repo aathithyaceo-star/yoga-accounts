@@ -42,7 +42,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-4">
+    <div className="mb-4 pr-12">{/* room for the alerts bell */}
       <h1 className="text-2xl text-peacock-800">{children}</h1>
       {sub && <p className="text-sm text-stone-600">{sub}</p>}
     </div>

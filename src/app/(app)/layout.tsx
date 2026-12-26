@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/services/members";
 import { adminCounts } from "./admin/counts";
-import { BottomNav } from "@/components/nav";
+import { AlertsBell, BottomNav } from "@/components/nav";
 import { PushByDefault } from "@/components/push";
 import { vapidKeys } from "@/lib/push";
 import { InstallBanner } from "@/components/install";
@@ -23,8 +23,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {/* No page-change animation (React ViewTransition) on purpose: while one runs the browser shows a still
           picture of the page that ignores taps, and on Android phones it made the whole app feel frozen.
           Sections still fade in with .animate-rise. */}
-      <main className="mx-auto max-w-xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]"><InstallBanner />{children}</main>
-      <BottomNav unread={unread} isAdmin={user.is_admin} adminCount={adminCount} />
+      <main className="mx-auto max-w-xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]"><InstallBanner /><div className="relative flow-root"><AlertsBell unread={unread} />{children}</div></main>
+      <BottomNav isAdmin={user.is_admin} adminCount={adminCount} />
       <PushByDefault publicKey={pushKey} />
       <DiagRecorder />
     </ToastProvider>
