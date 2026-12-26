@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/services/members";
-import { db } from "@/lib/db";
+import { adminCounts } from "./admin/counts";
 import { BottomNav } from "@/components/nav";
 import { RegisterServiceWorker } from "@/components/push";
 import { InstallBanner } from "@/components/install";
@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [unread, adminCount] = await Promise.all([
     unreadCount(user.id),
     user.is_admin
-      ? db()<{ n: number }[]>`select (select count(*) from payments where status = 'pending') + (select count(*) from reimbursements where status = 'pending') as n`.then(([r]) => Number(r.n))
+      ? adminCounts().then((c) => Object.values(c).reduce((t, n) => t + n, 0))
       : Promise.resolve(0),
   ]);
   return (

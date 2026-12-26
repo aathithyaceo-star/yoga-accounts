@@ -40,18 +40,33 @@ export function db(): Sql {
 let schemaReady: Promise<void> | null = null;
 
 /**
- * Creates the tables on a brand-new database (first visit after deploying), and adds the first admin
- * from FIRST_ADMIN_EMAIL. Does nothing once the tables exist.
+ * Runs every file in db/migrations that this database hasn't had yet, in name order, and adds the first
+ * admin from FIRST_ADMIN_EMAIL. Checked once per server start. People stay logged in across deploys, so
+ * code that reads a newly added table should await this first.
  */
 export function ensureSchema(): Promise<void> {
   schemaReady ??= (async () => {
     const sql = db();
-    const [r] = await sql<{ t: string | null }[]>`select to_regclass('public.members')::text as t`;
-    if (!r.t) {
-      const { readFile } = await import("node:fs/promises");
-      const path = await import("node:path");
-      const file = await readFile(path.join(process.cwd(), "db/migrations/001_init.sql"), "utf8");
-      await sql.unsafe(file);
+    const { readFile, readdir } = await import("node:fs/promises");
+    const path = await import("node:path");
+    const dir = path.join(process.cwd(), "db/migrations");
+    const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+    const [r] = await sql<{ t: string | null }[]>`select to_regclass('public.schema_migrations')::text as t`;
+    const done = r.t ? await sql<{ name: string }[]>`select name from schema_migrations` : [];
+    if (files.some((f) => !done.some((d) => d.name === f))) {
+      await sql.begin(async (tx) => {
+        // Two servers can start at the same moment: the second waits here, then finds the work done.
+        await tx`select pg_advisory_xact_lock(7301)`;
+        await tx.unsafe(`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now());
+                         alter table schema_migrations enable row level security;`);
+        // Databases set up before this list existed already have the first file.
+        await tx`insert into schema_migrations (name) select '001_init.sql' where to_regclass('public.members') is not null on conflict do nothing`;
+        const applied = (await tx<{ name: string }[]>`select name from schema_migrations`).map((x) => x.name);
+        for (const f of files.filter((x) => !applied.includes(x))) {
+          await tx.unsafe(await readFile(path.join(dir, f), "utf8"));
+          await tx`insert into schema_migrations (name) values (${f})`;
+        }
+      });
     }
     const admin = (process.env.FIRST_ADMIN_EMAIL ?? "").trim().toLowerCase();
     if (admin) {

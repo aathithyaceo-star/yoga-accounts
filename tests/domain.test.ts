@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeShares, netPairs } from "@/lib/domain/splits";
 import { reminderKind } from "@/lib/domain/reminders";
-import { cycleFor, ordinal, todayIST } from "@/lib/dates";
+import { rentForStay } from "@/lib/domain/short-stay";
+import { cycleFor, ordinal, previousCycle, todayIST } from "@/lib/dates";
 
 describe("splits", () => {
   it("splits equally and gives leftover paise to the payer", () => {
@@ -37,6 +38,17 @@ describe("reminders", () => {
   });
   it("nothing when paid", () => {
     expect(reminderKind({ ...base, today: "2026-12-25", balance: 0 })).toBeNull();
+  });
+});
+
+describe("short stays", () => {
+  it("under a week, up to 15 days, and longer", () => {
+    const r = { short_stay_rent: 9500, very_short_stay_rent: 7000 };
+    expect([0, 6, 7, 15, 16, 31].map((d) => rentForStay(d, r))).toEqual([7000, 7000, 9500, 9500, null, null]);
+  });
+  it("looks at the month before the rent's month", () => {
+    expect(previousCycle("2027-01")).toBe("2026-12");
+    expect(previousCycle("2026-11")).toBe("2026-10");
   });
 });
 

@@ -10,6 +10,7 @@ import { saveUpload } from "@/lib/storage";
 import * as ledger from "@/lib/services/ledger";
 import * as claims from "@/lib/services/claims";
 import * as splits from "@/lib/services/splits";
+import * as rentRequests from "@/lib/services/rent-requests";
 import * as members from "@/lib/services/members";
 import { runDaily, describeRun } from "@/lib/services/jobs";
 
@@ -78,6 +79,21 @@ export async function promiseAction(_: ActionState, f: FormData): Promise<Action
 export async function cancelPromiseAction() {
   const u = await requireUser();
   await ledger.cancelCommitment(u.id);
+  revalidatePath("/", "layout");
+}
+
+export async function shortStayAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const u = await requireUser();
+  return attempt(async () => {
+    const days = str(f, "days");
+    await rentRequests.requestShortStay(u.id, str(f, "cycle"), /^\d+$/.test(days) ? Number(days) : NaN, str(f, "note"));
+    return "Sent. The accounts team will look at it soon.";
+  });
+}
+
+export async function withdrawShortStayAction(f: FormData) {
+  const u = await requireUser();
+  await rentRequests.withdrawShortStay(u.id, str(f, "id"));
   revalidatePath("/", "layout");
 }
 
@@ -246,5 +262,11 @@ export async function deckClaimAction(f: FormData) {
   const a = await requireAdmin();
   const decision = str(f, "decision") === "approve" ? (bool(f, "to_rent") ? "rent" : "payout") : "reject";
   await claims.decideClaim(a.id, str(f, "id"), decision, str(f, "note"));
+  revalidatePath("/", "layout");
+}
+
+export async function deckRentRequestAction(f: FormData) {
+  const a = await requireAdmin();
+  await rentRequests.decideShortStay(a.id, str(f, "id"), str(f, "decision") === "approve" ? "approved" : "rejected", str(f, "note"));
   revalidatePath("/", "layout");
 }
