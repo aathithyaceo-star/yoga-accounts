@@ -23,6 +23,7 @@ export async function saveUpload(folder: "proofs" | "bills", memberId: string, f
       method: "POST",
       headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key, "Content-Type": file.type },
       body: bytes,
+      signal: AbortSignal.timeout(30_000),
     });
     let res = await put();
     if (!res.ok && /bucket not found/i.test(await res.clone().text())) {
@@ -31,6 +32,7 @@ export async function saveUpload(folder: "proofs" | "bills", memberId: string, f
         method: "POST",
         headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key, "Content-Type": "application/json" },
         body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false, file_size_limit: MAX_BYTES }),
+        signal: AbortSignal.timeout(15_000),
       });
       res = await put();
     }
@@ -44,7 +46,8 @@ export async function saveUpload(folder: "proofs" | "bills", memberId: string, f
 export async function readUpload(path: string): Promise<{ type: string; data: Buffer } | null> {
   const sb = supabase();
   if (sb) {
-    const res = await fetch(`${sb.url}/storage/v1/object/${BUCKET}/${path}`, { headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key } });
+    // Time limit so a slow storage service can't leave the image (and the function) hanging.
+    const res = await fetch(`${sb.url}/storage/v1/object/${BUCKET}/${path}`, { headers: { Authorization: `Bearer ${sb.key}`, apikey: sb.key }, signal: AbortSignal.timeout(15_000) });
     if (!res.ok) return null;
     return { type: res.headers.get("content-type") ?? "application/octet-stream", data: Buffer.from(await res.arrayBuffer()) };
   }

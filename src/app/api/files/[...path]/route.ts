@@ -11,5 +11,6 @@ export async function GET(_: Request, ctx: RouteContext<"/api/files/[...path]">)
   if (!user.is_admin && owner !== user.id) return new Response("Forbidden", { status: 403 });
   const f = await readUpload(path);
   if (!f) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(f.data), { headers: { "Content-Type": f.type, "Cache-Control": "private, max-age=3600" } });
+  // Each file has its own random name and never changes, so the phone can keep it for a month.
+  return new Response(new Uint8Array(f.data), { headers: { "Content-Type": f.type, "Cache-Control": "private, max-age=2592000, immutable" } });
 }

@@ -49,7 +49,7 @@ export default async function AdminPayments() {
               {p.proof_path && (p.proof_path.endsWith(".pdf")
                 ? <a href={`/api/files/${p.proof_path}`} target="_blank" className="mt-3 block text-sm underline">View receipt (PDF)</a>
                 // eslint-disable-next-line @next/next/no-img-element
-                : <a href={`/api/files/${p.proof_path}`} target="_blank" className="mt-3 block"><img src={`/api/files/${p.proof_path}`} alt="Payment screenshot" draggable={false} className="max-h-72 w-full rounded-2xl object-cover object-top" /></a>)}
+                : <a href={`/api/files/${p.proof_path}`} target="_blank" className="mt-3 block"><img src={`/api/files/${p.proof_path}`} loading="lazy" decoding="async" alt="Payment screenshot" draggable={false} className="max-h-72 w-full rounded-2xl object-cover object-top" /></a>)}
             </div>
           ),
           extra: (
