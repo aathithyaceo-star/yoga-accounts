@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { BottomNav } from "@/components/nav";
 import { RegisterServiceWorker } from "@/components/push";
 import { InstallBanner } from "@/components/install";
+import { DiagRecorder } from "@/components/diag";
 import { ToastProvider } from "@/components/fx";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <main className="mx-auto max-w-xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]"><InstallBanner />{children}</main>
       <BottomNav unread={unread} isAdmin={user.is_admin} adminCount={adminCount} />
       <RegisterServiceWorker />
+      <DiagRecorder />
     </ToastProvider>
   );
 }
