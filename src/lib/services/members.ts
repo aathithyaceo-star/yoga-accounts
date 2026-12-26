@@ -102,3 +102,8 @@ export async function savePushSubscription(memberId: string, sub: { endpoint: st
              values (${memberId}, ${sub.endpoint}, ${sub.keys.p256dh}, ${sub.keys.auth}, ${userAgent})
              on conflict (endpoint) do update set member_id = excluded.member_id, p256dh = excluded.p256dh, auth = excluded.auth`;
 }
+
+/** The endpoint is a long secret address only that device knows, so it is enough to identify it. */
+export async function removePushSubscription(endpoint: string) {
+  await db()`delete from push_subscriptions where endpoint = ${endpoint}`;
+}
