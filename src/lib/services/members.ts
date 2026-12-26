@@ -1,6 +1,8 @@
-import { db } from "../db";
+import { db, ensureSchema } from "../db";
 import { audit } from "../notify";
 import { normalizeEmail } from "../auth";
+import { indianMobile } from "../phone";
+import { memberWithPhone } from "./signups";
 
 export type Member = {
   id: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean;
@@ -26,7 +28,23 @@ export async function residents() {
   return db()<{ id: string; name: string }[]>`select id, name from members where active and is_resident order by name`;
 }
 
+/** Checks a number only when it changes, so an older entry never blocks saving something else. */
+async function cleanPhone(raw: string, memberId?: string): Promise<string> {
+  const phone = raw.trim();
+  if (!phone) return "";
+  if (memberId && (await getMember(memberId))?.phone === phone) return phone;
+  const clean = indianMobile(phone);
+  if (!clean) {
+    if (/^\+(?!91)[\d\s().-]{8,}$/.test(phone)) return phone; // accounts team members abroad
+    throw new Error("Please enter a valid Indian mobile number (10 digits).");
+  }
+  const other = await memberWithPhone(clean, memberId);
+  if (other) throw new Error("Someone else already uses this phone number.");
+  return clean;
+}
+
 export async function saveMember(actorId: string, m: { id?: string; email: string; name: string; phone: string; is_resident: boolean; is_admin: boolean; rent: number | null; upi_account_id: string | null; active: boolean; joined_on: string | null }) {
+  await ensureSchema();
   const email = normalizeEmail(m.email);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Please enter a valid email.");
   if (!m.name.trim()) throw new Error("Please enter a name.");
@@ -39,13 +57,16 @@ export async function saveMember(actorId: string, m: { id?: string; email: strin
     const [others] = await sql<{ n: number }[]>`select count(*)::int as n from members where is_admin and active and id <> ${m.id}`;
     if (others.n === 0) throw new Error("There must be at least one admin.");
   }
-  const vals = { email, name: m.name.trim(), phone: m.phone.trim(), is_resident: m.is_resident, is_admin: m.is_admin, rent: m.rent, upi_account_id: m.upi_account_id, active: m.active, joined_on: m.joined_on, left_on: m.active ? null : new Date().toISOString().slice(0, 10) };
+  const phone = await cleanPhone(m.phone, m.id);
+  const vals = { email, name: m.name.trim(), phone, is_resident: m.is_resident, is_admin: m.is_admin, rent: m.rent, upi_account_id: m.upi_account_id, active: m.active, joined_on: m.joined_on, left_on: m.active ? null : new Date().toISOString().slice(0, 10) };
   let id = m.id;
   if (id) {
     await sql`update members set ${sql(vals)} where id = ${id}`;
   } else {
     [{ id }] = await sql<{ id: string }[]>`insert into members ${sql(vals)} returning id`;
   }
+  // Added by hand while their own sign-up was waiting: nothing left to approve.
+  if (m.active) await sql`update signup_requests set status = 'approved', member_id = ${id!}, decided_by = ${actorId}, decided_at = now() where email = ${email} and status = 'pending'`;
   if (!m.active) await sql`delete from sessions where member_id = ${id!}`;
   await audit(actorId, m.id ? "update_member" : "add_member", "members", id!, { email, rent: m.rent, is_admin: m.is_admin, active: m.active });
   return id!;
@@ -53,7 +74,8 @@ export async function saveMember(actorId: string, m: { id?: string; email: strin
 
 export async function updateProfile(memberId: string, p: { name: string; phone: string; email_notifications: boolean }) {
   if (!p.name.trim()) throw new Error("Please enter your name.");
-  await db()`update members set name = ${p.name.trim()}, phone = ${p.phone.trim()}, email_notifications = ${p.email_notifications} where id = ${memberId}`;
+  const phone = await cleanPhone(p.phone, memberId);
+  await db()`update members set name = ${p.name.trim()}, phone = ${phone}, email_notifications = ${p.email_notifications} where id = ${memberId}`;
 }
 
 export async function upiAccounts(activeOnly = true) {

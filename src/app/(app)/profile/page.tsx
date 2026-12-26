@@ -13,7 +13,7 @@ export default async function ProfilePage() {
       <Card>
         <ActionForm action={profileAction} reset={false}>
           <Field label="Name"><input name="name" required defaultValue={user.name} className={inputCls} /></Field>
-          <Field label="WhatsApp number"><input name="phone" type="tel" defaultValue={user.phone} className={inputCls} /></Field>
+          <Field label="WhatsApp number"><input name="phone" type="tel" autoComplete="tel" defaultValue={user.phone} className={inputCls} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="email_notifications" defaultChecked={user.email_notifications} /> Email me reminders too</label>
           <Submit>Save</Submit>
         </ActionForm>

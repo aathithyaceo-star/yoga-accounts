@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth";
+import { currentUser, signupEmail } from "@/lib/auth";
+import { signupStatus } from "@/lib/services/signups";
 import { LoginForm } from "./login-form";
+import { SignupPanel } from "./signup-panel";
 import { Lotus, PeacockFeather } from "@/components/art";
 
 export default async function LoginPage() {
   if (await currentUser()) redirect("/");
+  const newEmail = await signupEmail();
+  const status = newEmail ? await signupStatus(newEmail) : null;
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-peacock-900 via-peacock-800 to-peacock-700 text-white">
       {/* drifting rain-cloud glows */}
@@ -26,7 +30,7 @@ export default async function LoginPage() {
           <h1 className="mt-1 text-4xl">YOGA Accounts</h1>
           <p className="mt-2 text-sm text-peacock-100">Rent, reimbursements and shared expenses, in one place.</p>
         </div>
-        <LoginForm />
+        {newEmail && status ? <SignupPanel email={newEmail} status={status} /> : <LoginForm />}
       </div>
       <p className="relative pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center font-display text-xs leading-relaxed text-white/50">
         Hare Kṛṣṇa Hare Kṛṣṇa Kṛṣṇa Kṛṣṇa Hare Hare<br />Hare Rāma Hare Rāma Rāma Rāma Hare Hare
