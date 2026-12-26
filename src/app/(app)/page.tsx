@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { balanceOf, latestCycle, rentHistory, activeCommitment, type HistoryItem } from "@/lib/services/ledger";
 import { balancesWithOthers } from "@/lib/services/splits";
+import { shortStayFor } from "@/lib/services/rent-requests";
+import { ShortStayCard } from "@/components/short-stay";
 import { cycleName, niceDate, ordinal, todayIST, daysBetween } from "@/lib/dates";
 import { getSettings } from "@/lib/settings";
 import { cancelPromiseAction } from "@/app/actions";
@@ -28,9 +30,10 @@ export default async function Home() {
     );
   }
 
-  const [bal, history, promise, splits, [charge]] = await Promise.all([
+  const [bal, history, promise, splits, [charge], stay] = await Promise.all([
     balanceOf(user.id), rentHistory(user.id, 40), activeCommitment(user.id), balancesWithOthers(user.id),
     db()<{ amount: number }[]>`select amount from rent_charges where member_id = ${user.id} and cycle = ${cycle ?? ""}`,
+    shortStayFor(user.id),
   ]);
   const monthRent = charge?.amount ?? 0;
   const owes = bal.balance > 0;
@@ -76,6 +79,8 @@ export default async function Home() {
         <Action href="/splits?new=1" label="Split" icon="M8 7a3 3 0 1 0 0 .01M16 9a3 3 0 1 0 0 .01M2 20a6 6 0 0 1 12 0M12.5 15.5A6 6 0 0 1 22 20" />
         <Action href="/claims?new=1" label="Claim" icon="M6 2h9l5 5v15H6zM14 2v6h6M12 11v6M9 14h6" />
       </div>
+
+      {stay && <ShortStayCard stay={stay} rents={{ short_stay_rent: s.short_stay_rent, very_short_stay_rent: s.very_short_stay_rent }} />}
 
       {(owe > 0 || owed > 0) && (
         <Link href="/splits" className="press animate-rise mt-4 flex items-center gap-3 rounded-3xl border border-white/80 bg-white/85 p-4 shadow-[0_2px_12px_-4px_rgb(28_39_64/0.12)]" style={{ animationDelay: "140ms" }}>

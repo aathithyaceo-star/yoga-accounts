@@ -15,6 +15,8 @@ export function SettingsForm({ s }: { s: Settings }) {
         <Field label="Rent month" hint="Rent added on the 25th is for…">
           <select name="rent_cycle" defaultValue={s.rent_cycle} className={inputCls}><option value="next">Next month</option><option value="current">Same month</option></select>
         </Field>
+        <Field label="Rent, 15 days or less (₹)" hint="Stayed 7 to 15 days the month before"><input name="short_stay_rent" inputMode="decimal" defaultValue={s.short_stay_rent} className={inputCls} /></Field>
+        <Field label="Rent, under a week (₹)" hint="Stayed 6 days or less the month before"><input name="very_short_stay_rent" inputMode="decimal" defaultValue={s.very_short_stay_rent} className={inputCls} /></Field>
         <Field label="Rent added on day"><input name="rent_day" type="number" min={1} max={28} defaultValue={s.rent_day} className={inputCls} /></Field>
         <Field label="Due by day"><input name="due_day" type="number" min={1} max={28} defaultValue={s.due_day} className={inputCls} /></Field>
         <Field label="Follow-up every (days)"><input name="followup_every_days" type="number" min={1} max={15} defaultValue={s.followup_every_days} className={inputCls} /></Field>

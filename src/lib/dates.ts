@@ -30,6 +30,13 @@ export function cycleFor(date: string, mode: "next" | "current"): string {
   return `${y}-${String(m).padStart(2, "0")}`;
 }
 
+/** The month before a 'YYYY-MM' cycle. */
+export function previousCycle(cycle: string): string {
+  const y = Number(cycle.slice(0, 4));
+  const m = Number(cycle.slice(5, 7));
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function cycleName(cycle: string | null | undefined): string {

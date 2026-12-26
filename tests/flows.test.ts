@@ -10,6 +10,7 @@ d("money flows", () => {
   let C: typeof import("@/lib/services/claims");
   let S: typeof import("@/lib/services/splits");
   let J: typeof import("@/lib/services/jobs");
+  let R: typeof import("@/lib/services/rent-requests");
   const id: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -17,12 +18,14 @@ d("money flows", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-26T10:00:00+05:30"));
-    const { db } = await import("@/lib/db");
+    const { db, ensureSchema } = await import("@/lib/db");
     sql = db();
+    await ensureSchema();
     L = await import("@/lib/services/ledger");
     C = await import("@/lib/services/claims");
     S = await import("@/lib/services/splits");
     J = await import("@/lib/services/jobs");
+    R = await import("@/lib/services/rent-requests");
     await sql`truncate members, rent_charges, payments, adjustments, reimbursements, splits, split_shares, commitments, notifications, reminder_log, job_runs, audit_log cascade`;
     const rows = await sql<{ id: string; name: string }[]>`
       insert into members (email, name, is_resident, is_admin, rent) values
@@ -101,5 +104,49 @@ d("money flows", () => {
     expect(await bal("chitra")).toBe(11500 - 800 + 100);
     expect(await bal("asha")).toBe(5500 - 100);
     expect((await S.balancesWithOthers(id.asha)).owedToMe).toEqual([]);
+  });
+
+  describe("short-stay rent requests", () => {
+    const ask = (k: string, days: number, cycle = "2027-01") => R.requestShortStay(id[k], cycle, days, "");
+    const lastNotice = async (k: string) => (await sql`select title, body from notifications where member_id = ${id[k]} order by created_at desc limit 1`)[0];
+
+    it("changes the rent only after an admin approves, and keeps part payments", async () => {
+      const before = await bal("asha"); // paid part of her 11,500 already
+      const q = await ask("asha", 15);
+      expect(await lastNotice("admin")).toMatchObject({ title: "Asha Rao asks for ₹9,500 rent", body: "Stayed 15 days in Dec 2026. Tap to review." });
+      expect(await bal("asha")).toBe(before);
+      await expect(ask("asha", 3)).rejects.toThrow(/already asked/);
+      await R.decideShortStay(id.admin, q, "approved", "");
+      expect(await bal("asha")).toBe(before - 2000);
+      expect(await lastNotice("asha")).toMatchObject({ title: "Your Jan 2027 rent is now ₹9,500", body: `You have ₹${(before - 2000).toLocaleString("en-IN")} left to pay.` });
+      expect((await L.rentHistory(id.asha)).map((h) => h.text)).toContain("Rent Jan 2027 (stayed 15 days in Dec 2026)");
+      await expect(R.decideShortStay(id.admin, q, "approved", "")).rejects.toThrow(/already been decided/);
+      expect(await bal("asha")).toBe(before - 2000);
+    });
+
+    it("someone who already paid in full gets the difference as credit; adding rent again doesn't undo it", async () => {
+      expect(await bal("bala")).toBe(0); // own rent of 9,000, fully paid
+      await expect(ask("bala", 10)).rejects.toThrow(/already ₹9,000/); // 9,500 would be more than he pays
+      await R.decideShortStay(id.admin, await ask("bala", 6), "approved", "");
+      expect(await bal("bala")).toBe(-2000);
+      expect((await lastNotice("bala")).body).toBe("You have ₹2,000 extra, which carries forward to your next rent.");
+      expect((await L.generateRent("2027-01", null)).added).toBe(0);
+      expect(await bal("bala")).toBe(-2000);
+    });
+
+    it("rejecting or withdrawing leaves the rent alone, and they can ask again", async () => {
+      const before = await bal("chitra");
+      await expect(ask("chitra", 16)).rejects.toThrow(/15 days or less/);
+      await expect(ask("chitra", NaN)).rejects.toThrow(/how many days/);
+      await expect(ask("chitra", 5, "2026-12")).rejects.toThrow(/refresh/);
+      await R.decideShortStay(id.admin, await ask("chitra", 5), "rejected", "You were here on the 20th");
+      expect((await R.shortStayFor(id.chitra))?.request).toMatchObject({ status: "rejected", admin_note: "You were here on the 20th" });
+      const q = await ask("chitra", 5);
+      await R.withdrawShortStay(id.bala, q); // someone else can't withdraw it
+      expect(await R.pendingRentRequests()).toMatchObject([{ id: q, rent: 11500, new_amount: 7000, balance: before }]);
+      await R.withdrawShortStay(id.chitra, q);
+      await expect(R.decideShortStay(id.admin, q, "approved", "")).rejects.toThrow(/withdrawn/);
+      expect(await bal("chitra")).toBe(before);
+    });
   });
 });

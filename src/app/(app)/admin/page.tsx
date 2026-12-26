@@ -32,6 +32,7 @@ export default async function AdminHome() {
         <Stat label="Collected this month" value={<Money value={month.collected} />} />
         <Stat label="Payments to approve" value={counts["/admin/payments"]} href="/admin/payments" />
         <Stat label="Claims to review" value={counts["/admin/claims"]} href="/admin/claims" sub={month.payouts ? <>Owed to people: <Money value={month.payouts} /></> : undefined} />
+        {counts["/admin/rent-requests"] > 0 && <Stat label="Lower rent requests" value={counts["/admin/rent-requests"]} href="/admin/rent-requests" />}
       </div>
 
       <Card title="Who still owes" className="mt-4" action={<a href="/api/export/balances" className="text-xs text-stone-500 underline">Download CSV</a>}>

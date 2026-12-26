@@ -3,6 +3,8 @@ import { db } from "./db";
 export type Settings = {
   community_name: string;
   default_rent: number;
+  short_stay_rent: number;
+  very_short_stay_rent: number;
   rent_day: number;
   due_day: number;
   followup_every_days: number;
@@ -19,6 +21,8 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   community_name: "YOGA",
   default_rent: 11500,
+  short_stay_rent: 9500,
+  very_short_stay_rent: 7000,
   rent_day: 25,
   due_day: 2,
   followup_every_days: 2,
@@ -35,6 +39,8 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SETTING_LABELS: Record<keyof Settings, string> = {
   community_name: "Community name",
   default_rent: "Default monthly rent (₹)",
+  short_stay_rent: "Rent for a stay of 15 days or less (₹)",
+  very_short_stay_rent: "Rent for a stay of less than a week (₹)",
   rent_day: "Day rent is added and the first reminder goes out",
   due_day: "Pay-by day shown in reminders",
   followup_every_days: "Days between follow-up reminders",
@@ -60,6 +66,8 @@ export function normalizeSettings(raw: Partial<Record<string, unknown>>): Settin
   return {
     community_name: String(s.community_name || "YOGA"),
     default_rent: num(s.default_rent, 11500),
+    short_stay_rent: num(s.short_stay_rent, 9500),
+    very_short_stay_rent: num(s.very_short_stay_rent, 7000),
     rent_day: int(s.rent_day, 25, 1, 28),
     due_day: int(s.due_day, 2, 1, 31),
     followup_every_days: int(s.followup_every_days, 2, 1, 30),

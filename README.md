@@ -5,6 +5,7 @@ Rent, reimbursements and shared expenses for the YOGA community. An installable 
 ## What it does
 
 - **Rent.** Rent is added for every resident on the 25th, then reminders go out every 2 days until it's paid (in the app, by phone notification and by email). Part payments carry forward. A resident can say "I'll pay on the 5th", which pauses their reminders until that day.
+- **Short stays.** A resident who stayed 15 days or less the month before can ask for a lower rent (₹9,500, or ₹7,000 for under a week; both editable in Settings), even after paying. The rent changes when an admin approves, and anything overpaid carries forward.
 - **Payments.** A resident taps Pay, which opens their UPI app with the amount filled in. Back in the app they confirm with a screenshot, or mark a cash payment. The accounts team swipes to approve.
 - **Reimbursements.** Claims with a bill photo and a category. The admin approves each one to be paid back, or taken off rent.
 - **Shared expenses.** Splitwise-style: split equally, by amount or by shares. The admin can move a share into rent.
@@ -37,6 +38,10 @@ Nothing in the code is tied to one person. Every account and key is an environme
 | Admins | Admin > People: tick "Accounts team" for the new people |
 
 Moving does not lose any data, logins or phone notification subscriptions. Only changing `SESSION_SECRET` logs people out, and only changing the VAPID keys makes people turn notifications on again.
+
+## Changing the database
+
+Add a numbered file to `db/migrations`. The app runs any file it hasn't run yet the next time it starts.
 
 ## Free-tier notes
 

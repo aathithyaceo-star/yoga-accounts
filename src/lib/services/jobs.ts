@@ -1,4 +1,4 @@
-import { db } from "../db";
+import { db, ensureSchema } from "../db";
 import { cycleFor, cycleName, daysBetween, dayOfMonth, niceDate, ordinal, todayIST } from "../dates";
 import { reminderKind } from "../domain/reminders";
 import { fillTemplate, getSettings } from "../settings";
@@ -18,6 +18,7 @@ export type DailyResult = {
  */
 export async function runDaily(today = todayIST(), force = false): Promise<DailyResult> {
   const sql = db();
+  await ensureSchema();
   const result: DailyResult = { date: today, reminders: [], promisesClosed: 0, splitNudges: 0, adminDigest: false };
   if (!force) {
     const [done] = await sql`select 1 from job_runs where job = 'daily' and run_on = ${today}`;
@@ -73,10 +74,11 @@ export async function runDaily(today = todayIST(), force = false): Promise<Daily
   }
 
   // 5. One short note to the accounts team, only when something is waiting for them.
-  const [w] = await sql<{ payments: number; claims: number}[]>`
+  const [w] = await sql<{ payments: number; claims: number; rents: number }[]>`
     select (select count(*)::int from payments where status = 'pending') as payments,
-           (select count(*)::int from reimbursements where status = 'pending') as claims`;
-  const parts = [w.payments && `${w.payments} payment${w.payments > 1 ? "s" : ""} to confirm`, w.claims && `${w.claims} claim${w.claims > 1 ? "s" : ""} to review`].filter(Boolean);
+           (select count(*)::int from reimbursements where status = 'pending') as claims,
+           (select count(*)::int from rent_requests where status = 'pending') as rents`;
+  const parts = [w.payments && `${w.payments} payment${w.payments > 1 ? "s" : ""} to confirm`, w.claims && `${w.claims} claim${w.claims > 1 ? "s" : ""} to review`, w.rents && `${w.rents} lower rent request${w.rents > 1 ? "s" : ""}`].filter(Boolean);
   if (parts.length) {
     await notify(await admins(), { kind: "admin", title: "Waiting for the accounts team", body: parts.join(", ") + ".", url: "/admin" });
     result.adminDigest = true;
