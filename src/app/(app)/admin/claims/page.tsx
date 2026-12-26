@@ -48,7 +48,7 @@ export default async function AdminClaims() {
               {c.bill_path ? (c.bill_path.endsWith(".pdf")
                 ? <a href={`/api/files/${c.bill_path}`} target="_blank" className="mt-3 block text-sm underline">View bill (PDF)</a>
                 // eslint-disable-next-line @next/next/no-img-element
-                : <a href={`/api/files/${c.bill_path}`} target="_blank" className="mt-3 block"><img src={`/api/files/${c.bill_path}`} alt="Bill" draggable={false} className="max-h-72 w-full rounded-2xl object-cover object-top" /></a>)
+                : <a href={`/api/files/${c.bill_path}`} target="_blank" className="mt-3 block"><img src={`/api/files/${c.bill_path}`} loading="lazy" decoding="async" alt="Bill" draggable={false} className="max-h-72 w-full rounded-2xl object-cover object-top" /></a>)
                 : <p className="mt-3 inline-block rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-800">No bill attached</p>}
             </div>
           ),
